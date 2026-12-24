@@ -596,6 +596,37 @@ input[type="range"]::-moz-range-thumb {
   letter-spacing: 0.01em;
 }
 
+.stage-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 76px;
+  z-index: 4;
+  max-width: calc(100% - 40px);
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--overlay);
+  color: var(--ink);
+  box-shadow: 0 7px 20px rgba(0, 0, 0, 0.08);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 7px);
+  transition: opacity 160ms ease, transform 160ms ease;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.stage-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
 .stage-foot {
   display: flex;
   justify-content: space-between;
@@ -896,6 +927,25 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .btn-small { min-height: 28px; padding: 0 9px; font-size: 10.5px; }
+
+.impact-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 7px 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.35;
+}
+
+.impact-meta b {
+  color: var(--ink-2);
+  font-weight: 500;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 
 .tools-note {
   margin: 8px 0 0;
@@ -1348,6 +1398,7 @@ input[type="range"]::-moz-range-thumb {
   .speed-control input[type="range"] { width: 68px; }
   .speed-control output { min-width: 35px; font-size: 9px; }
   .stage-foot { display: none; }
+  .stage-toast { bottom: 94px; }
   .live-item { padding: 9px 10px 10px; }
   .live-label { font-size: 7.5px; letter-spacing: 0.06em; }
   .live-value { gap: 3px; }
@@ -1448,6 +1499,8 @@ input[type="range"]::-moz-range-thumb {
               <span class="hud-chip" id="gravity-chip">g <strong id="gravity-value">9.81</strong> m/s²</span>
             </div>
           </div>
+
+          <div class="stage-toast" id="stage-toast" role="status" aria-live="polite"></div>
 
           <div class="stage-controls">
             <div class="control-group">
@@ -1587,6 +1640,7 @@ input[type="range"]::-moz-range-thumb {
           <span class="sphere-meta">Steel spheres <b id="sphere-count">0</b> in play</span>
           <button class="btn btn-ghost btn-small" id="clear-spheres" type="button" disabled>Clear</button>
         </div>
+        <p class="impact-meta"><span>Last impact</span><b id="impact-value">none</b></p>
         <p class="tools-note">Drag links on the stage to pose them. Shoot mode fires 0.8 kg spheres. Turn off Shoot to pose again.</p>
 
         <details class="notes">
@@ -1596,7 +1650,7 @@ input[type="range"]::-moz-range-thumb {
             <p><b>Coordinates.</b> The fixed pivot is frictionless. Angles are measured from the downward vertical, positive counterclockwise. Gravity is selected by the world preset. Links are ideal rigid bodies; collisions between links are not modeled.</p>
             <p><b>Energy.</b> Link potential energy is measured from each link's lowest reachable COM, so every link's energy is nonnegative. System energy includes launched spheres. Launching or clearing spheres resets the ΔE baseline because those are external actions.</p>
             <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity exerts a net torque about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Energy is the conserved total for ideal elastic impacts.</p>
-            <p><b>Projectiles.</b> Shoot mode launches 0.8 kg steel spheres of radius 0.08 m. Sphere impacts use a generalized impulse on the full chain mass matrix and are ideally elastic. Spheres also collide elastically with one another. Links do not collide with one another.</p>
+            <p><b>Projectiles.</b> Shoot mode launches 0.8 kg steel spheres of radius 0.08 m. Sphere impacts use a generalized impulse on the full chain mass matrix and are ideally elastic. Spheres also collide elastically with one another. Links do not collide with one another. A hit reports the impulse delivered at the contact; the sphere receives an equal and opposite momentum change.</p>
             <p><b>World.</b> Changing world updates g immediately without restarting the pose. The energy baseline resets because gravitational potential changes.</p>
             <p><b>Integration.</b> Classical Lagrangian equations, integrated with fixed-step RK4 at 1/960 s. Projectiles use the same time step.</p>
           </div>
@@ -1792,7 +1846,9 @@ input[type="range"]::-moz-range-thumb {
     toolLabel: document.getElementById("tool-label"),
     stageHint: document.getElementById("stage-hint"),
     sphereCount: document.getElementById("sphere-count"),
-    clearSpheres: document.getElementById("clear-spheres")
+    clearSpheres: document.getElementById("clear-spheres"),
+    stageToast: document.getElementById("stage-toast"),
+    impactValue: document.getElementById("impact-value")
   };
 
   const ctx = dom.canvas.getContext("2d");
@@ -1833,6 +1889,7 @@ input[type="range"]::-moz-range-thumb {
   let dragState = null;
   let hoveredLink = -1;
   let view = null;
+  let toastTimer = null;
 
   try {
     reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -2167,6 +2224,7 @@ input[type="range"]::-moz-range-thumb {
     dragState = null;
     hoveredLink = -1;
     updateSphereUI();
+    resetImpactReadout();
     updateCanvasCursor();
     captureBaseline();
     dom.simTime.textContent = "0.00 s";
@@ -2213,6 +2271,21 @@ input[type="range"]::-moz-range-thumb {
     dom.clearSpheres.disabled = projectiles.length === 0;
   }
 
+  function showStageToast(message, duration = 1600) {
+    if (!dom.stageToast) return;
+    if (toastTimer) clearTimeout(toastTimer);
+    dom.stageToast.textContent = message;
+    dom.stageToast.classList.add("is-visible");
+    toastTimer = window.setTimeout(() => {
+      dom.stageToast.classList.remove("is-visible");
+      toastTimer = null;
+    }, duration);
+  }
+
+  function resetImpactReadout() {
+    if (dom.impactValue) dom.impactValue.textContent = "none";
+  }
+
   function updateCanvasCursor() {
     const dragging = !!(dragState && dragState.active);
     dom.canvas.classList.toggle("is-shoot-mode", shootMode);
@@ -2239,6 +2312,9 @@ input[type="range"]::-moz-range-thumb {
       aim = null;
     }
     updateShootUI();
+    if (shootMode) {
+      showStageToast("Drag to aim · release to fire", 2200);
+    }
     drawScene();
   }
 
@@ -2580,6 +2656,11 @@ input[type="range"]::-moz-range-thumb {
     if (impulse > 0.01 && impactEffects.length < 36) {
       impactEffects.push({ x: best.px, y: best.py, age: 0, maxAge: 0.3 });
     }
+    if (impulse > 0.02) {
+      const label = `Link ${best.i + 1} impulse ${impulse.toFixed(2)} N·s`;
+      if (dom.impactValue) dom.impactValue.textContent = label;
+      showStageToast(label, 1500);
+    }
     return true;
   }
 
@@ -2633,6 +2714,7 @@ input[type="range"]::-moz-range-thumb {
     impactEffects = [];
     aim = null;
     updateSphereUI();
+    resetImpactReadout();
     captureBaseline();
     updateTelemetry(true);
     drawScene();
