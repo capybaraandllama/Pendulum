@@ -1,0 +1,2724 @@
+<title>Pendulum Chain Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="An interactive multi-link pendulum lab for mechanics. Set one to six links, each with its own length, mass, center of mass, and starting angle, then release the chain. Live readouts show kinetic and potential energy, linear momentum, and angular momentum for every link, with system totals and conservation notes.">
+<script>(function(){try{var t=localStorage.getItem("pendulum-chain-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --font-display: "Space Grotesk", "Segoe UI", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+
+  --bg: #edf2f5;
+  --bg-deep: #e5ebef;
+  --panel: #fbfcfd;
+  --panel-2: #f3f7f9;
+  --stage: #f7fafc;
+  --stage-glow: rgba(37, 125, 224, 0.055);
+  --ambient-2: rgba(0, 184, 148, 0.035);
+  --ink: #14202b;
+  --ink-2: #3b4a57;
+  --muted: #647482;
+  --faint: #8997a3;
+  --line: #dbe4ea;
+  --line-strong: #c4d1da;
+  --track: #e8eef3;
+  --overlay: rgba(251, 252, 253, 0.86);
+  --chip: #eef3f7;
+  --shadow: 0 18px 48px rgba(25, 40, 54, 0.08);
+  --shadow-soft: 0 1px 2px rgba(25, 40, 54, 0.05);
+  --focus: #1a62c2;
+  --good: #006c10;
+  --warn: #8a5200;
+
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+
+  --stage-grid: #dfe8ee;
+  --stage-grid-strong: #cbd8e2;
+  --stage-ink: #1a2631;
+  --stage-muted: #71808d;
+  --stage-surface: #fbfdff;
+  --stage-shadow: rgba(20, 32, 43, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #080d12;
+    --bg-deep: #060a0e;
+    --panel: #0e161e;
+    --panel-2: #111c26;
+    --stage: #080e14;
+    --stage-glow: rgba(51, 140, 237, 0.09);
+    --ambient-2: rgba(0, 168, 136, 0.045);
+    --ink: #e9f0f6;
+    --ink-2: #b9c6d1;
+    --muted: #8d9caa;
+    --faint: #667685;
+    --line: #1d2b38;
+    --line-strong: #2b3d4c;
+    --track: #1a2733;
+    --overlay: rgba(9, 15, 21, 0.84);
+    --chip: #15222d;
+    --shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26);
+    --focus: #81b4ff;
+    --good: #53c556;
+    --warn: #fbb315;
+
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+
+    --stage-grid: #182431;
+    --stage-grid-strong: #233341;
+    --stage-ink: #e9f0f6;
+    --stage-muted: #7d8c9b;
+    --stage-surface: #0d151d;
+    --stage-shadow: rgba(0, 0, 0, 0.48);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #080d12;
+  --bg-deep: #060a0e;
+  --panel: #0e161e;
+  --panel-2: #111c26;
+  --stage: #080e14;
+  --stage-glow: rgba(51, 140, 237, 0.09);
+  --ambient-2: rgba(0, 168, 136, 0.045);
+  --ink: #e9f0f6;
+  --ink-2: #b9c6d1;
+  --muted: #8d9caa;
+  --faint: #667685;
+  --line: #1d2b38;
+  --line-strong: #2b3d4c;
+  --track: #1a2733;
+  --overlay: rgba(9, 15, 21, 0.84);
+  --chip: #15222d;
+  --shadow: 0 22px 54px rgba(0, 0, 0, 0.36);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.26);
+  --focus: #81b4ff;
+  --good: #53c556;
+  --warn: #fbb315;
+
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+
+  --stage-grid: #182431;
+  --stage-grid-strong: #233341;
+  --stage-ink: #e9f0f6;
+  --stage-muted: #7d8c9b;
+  --stage-surface: #0d151d;
+  --stage-shadow: rgba(0, 0, 0, 0.48);
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1100px 580px at 16% -12%, var(--stage-glow), transparent 62%),
+    radial-gradient(900px 500px at 100% 0%, var(--ambient-2), transparent 58%),
+    var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input { font: inherit; }
+
+button { color: inherit; }
+
+button, summary, input[type="range"], label { -webkit-tap-highlight-color: transparent; }
+
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible + .switch-track,
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+::selection { background: color-mix(in srgb, var(--series-1) 28%, transparent); }
+
+.page {
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-bottom: 34px;
+}
+
+.site-head,
+.workspace,
+.telemetry,
+.site-foot {
+  width: 100%;
+  max-width: 1420px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.site-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding-top: 22px;
+  padding-bottom: 18px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+
+.brand-mark {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  color: var(--ink);
+}
+
+.brand-mark svg { width: 25px; height: 25px; display: block; }
+
+.brand-copy { min-width: 0; }
+
+.eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+h1, h2, h3, p { margin-top: 0; }
+
+h1 {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.brand-sub {
+  margin: 5px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.model-badge,
+.theme-btn,
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.model-badge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--series-3);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-3) 15%, transparent);
+}
+
+.theme-btn {
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+}
+
+.theme-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+.theme-btn svg { width: 14px; height: 14px; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(340px, 0.75fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.stage-column { min-width: 0; }
+
+.stage-shell {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.stage {
+  position: relative;
+  height: clamp(430px, 56vh, 640px);
+  overflow: hidden;
+  background:
+    radial-gradient(125% 95% at 50% 42%, var(--stage-glow), transparent 64%),
+    var(--stage);
+  isolation: isolate;
+}
+
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 65%, transparent);
+  z-index: 3;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.stage-hud {
+  position: absolute;
+  top: 13px;
+  left: 13px;
+  right: 13px;
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hud-cluster { display: flex; gap: 7px; flex-wrap: wrap; }
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--overlay);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.025em;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.hud-chip strong {
+  color: var(--ink);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.state-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.is-running .state-dot {
+  background: var(--good);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--good) 14%, transparent);
+}
+
+.stage-controls {
+  position: absolute;
+  left: 13px;
+  right: 13px;
+  bottom: 13px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--overlay);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.07);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.control-group { display: flex; align-items: center; gap: 7px; min-width: 0; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 35px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.btn svg { width: 14px; height: 14px; flex: 0 0 auto; }
+
+.btn-primary {
+  background: var(--ink);
+  color: var(--bg);
+  border-color: var(--ink);
+}
+
+.btn-primary:hover { background: var(--ink-2); border-color: var(--ink-2); }
+
+.btn-ghost {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--panel) 55%, transparent);
+}
+
+.btn-ghost:hover { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }
+
+.btn-icon { width: 35px; padding: 0; }
+
+.btn:disabled { opacity: 0.36; cursor: not-allowed; }
+
+.btn.is-playing .icon-play { display: none; }
+.btn:not(.is-playing) .icon-pause { display: none; }
+
+.speed-control {
+  --thumb: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 0 6px;
+}
+
+.speed-control label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.speed-control output {
+  min-width: 42px;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-control input[type="range"] { width: 92px; }
+
+input[type="range"] {
+  display: block;
+  width: 100%;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+input[type="range"]::-moz-range-track {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--track);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--panel);
+  border-radius: 50%;
+  background: var(--thumb);
+  box-shadow: 0 0 0 1px var(--line-strong);
+}
+
+.live-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+
+.live-item {
+  min-width: 0;
+  padding: 11px 14px 12px;
+  border-left: 1px solid var(--line);
+}
+
+.live-item:first-child { border-left: 0; }
+
+.live-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.live-value {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.live-value b {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  text-overflow: ellipsis;
+}
+
+.live-value span {
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.01em;
+}
+
+.stage-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 3px 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.key-hint { text-align: right; white-space: nowrap; }
+
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+  padding: 17px;
+}
+
+.panel-head,
+.editor-head,
+.display-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panel-head { margin-bottom: 13px; }
+
+.panel h2,
+.display-head h2 {
+  margin: 3px 0 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 25px;
+  height: 25px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) { background: var(--panel); color: var(--ink); }
+.stepper button:disabled { opacity: 0.28; cursor: not-allowed; }
+
+.stepper span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper b { color: var(--ink); font-weight: 500; }
+
+.link-table {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.link-table-head,
+.link-row {
+  display: grid;
+  grid-template-columns: 39px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.link-table-head {
+  padding: 6px 5px 5px;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.link-table-head span:not(:first-child) { text-align: right; }
+
+.link-row {
+  width: 100%;
+  min-height: 34px;
+  margin: 0;
+  padding: 5px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  text-align: right;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+  font-variant-numeric: tabular-nums;
+}
+
+.link-row:first-child { border-top: 0; }
+.link-row:hover { background: var(--panel-2); }
+.link-row[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--link-color) 8%, var(--panel));
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--link-color);
+}
+
+.link-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.link-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--link-color);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--link-color) 14%, transparent);
+}
+
+.link-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.editor {
+  --thumb: var(--link-color);
+  padding-top: 13px;
+}
+
+.editor-head {
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.editor-title b { color: var(--ink); font-weight: 600; }
+
+.editor-inertia {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.fields { display: grid; gap: 9px; }
+
+.field {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.field-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.field-label {
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.field output {
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.field output small {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.editor-note {
+  margin: 10px 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 11px;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.panel-actions .btn { flex: 1 1 auto; min-height: 32px; font-size: 11px; padding: 0 9px; }
+
+.display-panel { padding-bottom: 13px; }
+
+.display-head { margin-bottom: 9px; }
+
+.switches { display: grid; gap: 3px; margin-top: 10px; }
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 3px 1px;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.switch-track {
+  position: relative;
+  flex: 0 0 auto;
+  width: 29px;
+  height: 17px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--track);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 160ms ease, background 160ms ease;
+}
+
+.switch input:checked + .switch-track {
+  border-color: var(--series-1);
+  background: color-mix(in srgb, var(--series-1) 22%, var(--track));
+}
+
+.switch input:checked + .switch-track .switch-thumb {
+  background: var(--series-1);
+  transform: translateX(12px);
+}
+
+.notes {
+  margin-top: 8px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+
+.notes summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+}
+
+.notes summary::-webkit-details-marker { display: none; }
+
+.notes summary::after {
+  content: "+";
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.notes[open] summary::after { content: "−"; }
+
+.notes-body {
+  display: grid;
+  gap: 7px;
+  padding-top: 9px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.notes-body p { margin: 0; }
+.notes-body b { color: var(--ink-2); font-weight: 600; }
+.notes-body code {
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.telemetry {
+  margin-top: 26px;
+}
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 13px;
+}
+
+.section-head h2 {
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 2.2vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.section-copy {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.conservation-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cons-card {
+  min-width: 0;
+  padding: 14px 16px 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.cons-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.cons-label {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.09em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.cons-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.cons-status.is-good { color: var(--good); }
+
+.cons-status svg { width: 10px; height: 10px; }
+
+.cons-value {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.cons-value b {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: clamp(22px, 2.2vw, 28px);
+  font-weight: 500;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.cons-value span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  white-space: nowrap;
+}
+
+.cons-sub {
+  margin: 7px 0 0;
+  overflow: hidden;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metric-panel {
+  min-width: 0;
+  padding: 15px 16px 9px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel);
+  box-shadow: var(--shadow-soft);
+}
+
+.metric-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 5px;
+}
+
+.metric-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.metric-caption {
+  margin: 3px 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.metric-unit {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.metric-list { margin-top: 4px; }
+
+.mrow {
+  display: grid;
+  grid-template-columns: 37px minmax(0, 1fr);
+  gap: 9px;
+  align-items: start;
+  padding: 7px 0;
+  border-top: 1px solid var(--line);
+  min-width: 0;
+}
+
+.mrow:first-child { border-top: 0; }
+
+.mlabel {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-top: 1px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.mlabel i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.mbody { min-width: 0; }
+
+.mtop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.mtrack {
+  position: relative;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.mtrack.signed::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line-strong);
+  z-index: 1;
+}
+
+.mbar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  border-radius: 0 4px 4px 0;
+  background: var(--c);
+  transition: width 100ms linear, left 100ms linear, right 100ms linear;
+}
+
+.mbar.negative {
+  left: auto;
+  right: 50%;
+  border-radius: 4px 0 0 4px;
+}
+
+.mtrack.signed .mbar { left: 50%; }
+
+.mval {
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.msub {
+  margin-top: 3px;
+  overflow: hidden;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 2px 0;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.table-note svg { flex: 0 0 auto; width: 12px; height: 12px; margin-top: 1px; }
+
+.site-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding-top: 22px;
+  margin-top: 22px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+
+.site-foot p { margin: 0; }
+
+@media (max-width: 1080px) {
+  .workspace { grid-template-columns: minmax(0, 1.4fr) minmax(330px, 0.8fr); }
+  .section-copy { max-width: 38ch; }
+}
+
+@media (max-width: 940px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .side-column { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr); align-items: start; }
+  .stage { height: clamp(420px, 54vh, 560px); }
+  .conservation-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 760px) {
+  .site-head { padding-top: 16px; padding-bottom: 13px; }
+  .brand-mark { width: 36px; height: 36px; }
+  .brand-sub { display: none; }
+  .model-badge { display: none; }
+  .theme-btn { min-height: 30px; padding: 0 8px; }
+
+  .workspace { gap: 13px; }
+  .stage { height: clamp(380px, 59vh, 470px); }
+  .stage-hud { top: 10px; left: 10px; right: 10px; }
+  .hud-chip { min-height: 26px; padding: 0 7px; font-size: 8.5px; }
+  .stage-controls { left: 10px; right: 10px; bottom: 10px; gap: 5px; padding: 5px; }
+  .stage-controls .btn { min-height: 33px; padding: 0 9px; font-size: 11px; }
+  .stage-controls .btn-icon { width: 33px; padding: 0; }
+  .speed-control { gap: 6px; padding: 0 3px; }
+  .speed-control label { display: none; }
+  .speed-control input[type="range"] { width: 68px; }
+  .speed-control output { min-width: 35px; font-size: 9px; }
+  .stage-foot { display: none; }
+  .live-item { padding: 9px 10px 10px; }
+  .live-label { font-size: 7.5px; letter-spacing: 0.06em; }
+  .live-value { gap: 3px; }
+  .live-value b { font-size: 13px; }
+  .live-value span { font-size: 7.5px; }
+
+  .side-column { display: flex; gap: 12px; }
+  .panel { padding: 14px; }
+  .panel h2, .display-head h2 { font-size: 17px; }
+  .link-row { font-size: 9.5px; }
+  .link-table-head { font-size: 8px; }
+
+  .telemetry { margin-top: 21px; }
+  .section-head { display: block; margin-bottom: 11px; }
+  .section-copy { margin-top: 7px; max-width: 55ch; text-align: left; }
+  .conservation-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cons-card { padding: 12px 14px; }
+  .cons-value b { font-size: 24px; }
+  .metric-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .metric-panel { padding: 14px 14px 8px; }
+  .mrow { grid-template-columns: 36px minmax(0, 1fr); }
+  .mtop { grid-template-columns: minmax(0, 1fr) 70px; }
+  .mval { font-size: 10.5px; }
+  .site-foot { display: block; }
+  .site-foot p + p { margin-top: 5px; }
+}
+
+@media (max-width: 420px) {
+  .brand { gap: 9px; }
+  .brand-mark { width: 34px; height: 34px; border-radius: 9px; }
+  .brand-mark svg { width: 22px; height: 22px; }
+  h1 { font-size: 22px; }
+  .theme-btn span:last-child { display: none; }
+  .theme-btn { padding: 0; width: 31px; justify-content: center; }
+  .stage { height: 56vh; min-height: 350px; }
+  .stage-controls { flex-wrap: wrap; }
+  .speed-control { flex: 1 1 100%; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 5px; }
+  .speed-control input[type="range"] { flex: 1 1 auto; max-width: 150px; }
+  .live-item { padding: 8px 8px 9px; }
+  .live-value b { font-size: 12px; }
+  .live-label { font-size: 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+</style>
+
+<div class="page">
+  <header class="site-head">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M16 4v5.4"/>
+          <path d="M16 9.4l-5.3 7.1"/>
+          <path d="M16 9.4l5.4 4.1"/>
+          <path d="M10.7 16.5l2.6 8.2"/>
+          <path d="M21.4 13.5l1.4 8.8"/>
+          <circle cx="16" cy="4" r="1.8" fill="currentColor" stroke="none"/>
+          <circle cx="10.7" cy="16.5" r="2.1" fill="var(--series-1)" stroke="var(--panel)" stroke-width="1.6"/>
+          <circle cx="21.4" cy="13.5" r="2.1" fill="var(--series-2)" stroke="var(--panel)" stroke-width="1.6"/>
+          <circle cx="13.3" cy="24.7" r="2.1" fill="var(--series-3)" stroke="var(--panel)" stroke-width="1.6"/>
+          <circle cx="22.8" cy="22.3" r="2.1" fill="var(--series-1)" stroke="var(--panel)" stroke-width="1.6"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <p class="eyebrow">Mechanics lab</p>
+        <h1>Pendulum Chain Lab</h1>
+        <p class="brand-sub">A planar N-link pendulum for comparing energy, momentum, and angular momentum link by link.</p>
+      </div>
+    </div>
+    <div class="head-actions">
+      <span class="model-badge"><i></i>Lagrangian model</span>
+      <button class="theme-btn" id="theme-toggle" type="button" aria-label="Switch color theme">
+        <span id="theme-icon" aria-hidden="true"></span>
+        <span>Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="stage-column" aria-label="Pendulum simulation">
+      <div class="stage-shell">
+        <div class="stage" id="stage">
+          <canvas id="scene" role="img" aria-label="Animation of a three-link planar pendulum."></canvas>
+          <div class="stage-hud">
+            <div class="hud-cluster">
+              <span class="hud-chip" id="state-chip"><i class="state-dot"></i><span id="state-label">running</span></span>
+              <span class="hud-chip">t <strong id="sim-time">0.00 s</strong></span>
+            </div>
+            <div class="hud-cluster">
+              <span class="hud-chip" id="gravity-chip">g <strong>9.81</strong> m/s²</span>
+            </div>
+          </div>
+
+          <div class="stage-controls">
+            <div class="control-group">
+              <button class="btn btn-primary is-playing" id="play-button" type="button">
+                <svg class="icon-play" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4.8 2.7a.7.7 0 0 1 1.07-.6l7.1 5.3a.7.7 0 0 1 0 1.2l-7.1 5.3a.7.7 0 0 1-1.07-.6V2.7Z"/></svg>
+                <svg class="icon-pause" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="3.6" y="2.8" width="3.1" height="10.4" rx="1"/><rect x="9.3" y="2.8" width="3.1" height="10.4" rx="1"/></svg>
+                <span id="play-label">Pause</span>
+              </button>
+              <button class="btn btn-ghost btn-icon" id="reset-button" type="button" aria-label="Reset simulation" title="Reset simulation (R)">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.3 7.2A5.4 5.4 0 1 1 11.4 3"/><path d="M13.5 2.6v4.7H8.8"/></svg>
+              </button>
+            </div>
+            <div class="speed-control">
+              <label for="speed-range">Speed</label>
+              <input type="range" id="speed-range" min="0.25" max="2" step="0.05" value="1" aria-label="Simulation speed">
+              <output id="speed-value" for="speed-range">1.00×</output>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="live-strip" aria-label="System totals">
+        <div class="live-item">
+          <span class="live-label">Total energy</span>
+          <div class="live-value"><b id="live-energy">0.00</b><span>J</span></div>
+        </div>
+        <div class="live-item">
+          <span class="live-label">Net H about pivot</span>
+          <div class="live-value"><b id="live-h">0.00</b><span>kg·m²/s</span></div>
+        </div>
+        <div class="live-item">
+          <span class="live-label">Net momentum</span>
+          <div class="live-value"><b id="live-p">0.00</b><span>kg·m/s</span></div>
+        </div>
+      </div>
+
+      <div class="stage-foot">
+        <span>Parameters and start angles restart the chain from rest.</span>
+        <span class="key-hint">Space to pause · R to reset</span>
+      </div>
+    </section>
+
+    <aside class="side-column" aria-label="Chain controls">
+      <section class="panel chain-panel">
+        <div class="panel-head">
+          <div>
+            <p class="eyebrow">Configuration</p>
+            <h2>Chain setup</h2>
+          </div>
+          <div class="stepper" aria-label="Number of links">
+            <button id="link-minus" type="button" aria-label="Remove one link">−</button>
+            <span><b id="link-count">3</b> / 6</span>
+            <button id="link-plus" type="button" aria-label="Add one link">+</button>
+          </div>
+        </div>
+
+        <div class="link-table" aria-label="Link parameters overview">
+          <div class="link-table-head" aria-hidden="true">
+            <span>Link</span><span>L</span><span>m</span><span>COM</span><span>θ₀</span>
+          </div>
+          <div id="link-list"></div>
+        </div>
+
+        <div class="editor" id="editor">
+          <div class="editor-head">
+            <span class="editor-title"><i class="link-dot" id="edit-dot"></i>Editing link <b id="edit-index">1</b></span>
+            <span class="editor-inertia" id="edit-inertia">I 0.083 kg·m²</span>
+          </div>
+
+          <div class="fields">
+            <label class="field" for="length-range">
+              <span class="field-top"><span class="field-label">Length</span><output id="length-output" for="length-range">1.00 m</output></span>
+              <input type="range" id="length-range" min="0.30" max="1.80" step="0.01" value="1.00">
+            </label>
+            <label class="field" for="mass-range">
+              <span class="field-top"><span class="field-label">Mass</span><output id="mass-output" for="mass-range">1.00 kg</output></span>
+              <input type="range" id="mass-range" min="0.20" max="4.00" step="0.05" value="1.00">
+            </label>
+            <label class="field" for="com-range">
+              <span class="field-top"><span class="field-label">Center of mass</span><output id="com-output" for="com-range">50% · 0.50 m</output></span>
+              <input type="range" id="com-range" min="10" max="90" step="1" value="50">
+            </label>
+            <label class="field" for="angle-range">
+              <span class="field-top"><span class="field-label">Start angle θ₀</span><output id="angle-output" for="angle-range">130°</output></span>
+              <input type="range" id="angle-range" min="-180" max="180" step="1" value="130">
+            </label>
+          </div>
+
+          <p class="editor-note">θ₀ is measured from the downward vertical, positive counterclockwise. Changes restart the chain.</p>
+
+          <div class="panel-actions">
+            <button class="btn btn-ghost" id="random-pose" type="button">Random start pose</button>
+            <button class="btn btn-ghost" id="reset-pose" type="button">Reset pose</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel display-panel">
+        <div class="display-head">
+          <div>
+            <p class="eyebrow">View</p>
+            <h2>Display</h2>
+          </div>
+        </div>
+        <div class="switches">
+          <label class="switch">
+            <input type="checkbox" id="trail-toggle" checked>
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span>Tip trail</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="vector-toggle">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span>Momentum vectors</span>
+          </label>
+        </div>
+
+        <details class="notes">
+          <summary>Model notes</summary>
+          <div class="notes-body">
+            <p><b>Links.</b> Each link is a rigid body in the plane. Its mass is represented by two end masses that reproduce the chosen total mass and COM fraction, so <code>I_cm = m c(1 − c)L²</code>.</p>
+            <p><b>Coordinates.</b> The fixed pivot is frictionless. Angles are measured from the downward vertical, positive counterclockwise. Gravity is 9.81 m/s². Links are ideal rigid bodies; collisions between links are not modeled.</p>
+            <p><b>Energy.</b> Potential energy is measured from each link's lowest reachable COM, so every link's energy is nonnegative. The system total differs from absolute mechanical energy by a constant.</p>
+            <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity exerts a net torque about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Energy is the conserved total.</p>
+            <p><b>Integration.</b> Classical Lagrangian equations, integrated with fixed-step RK4 at 1/960 s.</p>
+          </div>
+        </details>
+      </section>
+    </aside>
+  </main>
+
+  <section class="telemetry" aria-labelledby="telemetry-title">
+    <div class="section-head">
+      <div>
+        <p class="eyebrow">Live by link</p>
+        <h2 id="telemetry-title">Energy, momentum, angular momentum</h2>
+      </div>
+      <p class="section-copy">Each panel scales its bars to the largest link in that quantity. Values update while the chain moves.</p>
+    </div>
+
+    <div class="conservation-row">
+      <article class="cons-card">
+        <div class="cons-top">
+          <span class="cons-label">Mechanical energy</span>
+          <span class="cons-status is-good"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3"/></svg>conserved</span>
+        </div>
+        <div class="cons-value"><b id="stat-energy">0.00</b><span>J</span></div>
+        <p class="cons-sub" id="stat-energy-sub">ΔE +0.0000 J since release</p>
+      </article>
+
+      <article class="cons-card">
+        <div class="cons-top">
+          <span class="cons-label">Net H about pivot</span>
+          <span class="cons-status">gravity torque</span>
+        </div>
+        <div class="cons-value"><b id="stat-h">0.00</b><span>kg·m²/s</span></div>
+        <p class="cons-sub" id="stat-h-sub">ΔH +0.0000 · τg +0.00 N·m</p>
+      </article>
+
+      <article class="cons-card">
+        <div class="cons-top">
+          <span class="cons-label">Net linear momentum</span>
+          <span class="cons-status">pivot force</span>
+        </div>
+        <div class="cons-value"><b id="stat-p">0.00</b><span>kg·m/s</span></div>
+        <p class="cons-sub" id="stat-p-sub">px +0.00 · py +0.00</p>
+      </article>
+    </div>
+
+    <div class="metric-grid">
+      <section class="metric-panel" aria-labelledby="energy-title">
+        <div class="metric-head">
+          <div>
+            <h3 id="energy-title">Energy</h3>
+            <p class="metric-caption">kinetic + potential</p>
+          </div>
+          <span class="metric-unit">J</span>
+        </div>
+        <div class="metric-list" id="energy-list"></div>
+      </section>
+
+      <section class="metric-panel" aria-labelledby="momentum-title">
+        <div class="metric-head">
+          <div>
+            <h3 id="momentum-title">Momentum</h3>
+            <p class="metric-caption">magnitude of m v</p>
+          </div>
+          <span class="metric-unit">kg·m/s</span>
+        </div>
+        <div class="metric-list" id="momentum-list"></div>
+      </section>
+
+      <section class="metric-panel" aria-labelledby="angular-title">
+        <div class="metric-head">
+          <div>
+            <h3 id="angular-title">Angular momentum</h3>
+            <p class="metric-caption">about the fixed pivot</p>
+          </div>
+          <span class="metric-unit">kg·m²/s</span>
+        </div>
+        <div class="metric-list" id="angular-list"></div>
+      </section>
+    </div>
+
+    <p class="table-note">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M8 7.2v4"/><circle cx="8" cy="4.8" r=".6" fill="currentColor" stroke="none"/></svg>
+      <span>Energy shows total potential plus translational and rotational kinetic energy. H includes orbital motion about the pivot and spin about each link's center of mass. Gravity changes net H; energy is the conserved total. The subline gives the kinetic and potential split, x/y momentum components, and spin component.</span>
+    </p>
+  </section>
+
+  <footer class="site-foot">
+    <p>Planar rigid-link model · g = 9.81 m/s² · fixed-step RK4 at 960 Hz</p>
+    <p>Built for a mechanics demonstration. Adjust a parameter and the chain restarts from its start pose.</p>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const MAX_LINKS = 6;
+  const GRAVITY = 9.81;
+  const DT = 1 / 960;
+  const TAU = Math.PI * 2;
+  const MINUS = "\u2212";
+
+  const defaultSpec = [
+    { L: 1.00, m: 1.00, c: 0.50, theta0: 130 },
+    { L: 0.90, m: 0.80, c: 0.45, theta0: 0 },
+    { L: 0.80, m: 0.60, c: 0.55, theta0: 0 },
+    { L: 0.80, m: 0.60, c: 0.50, theta0: 0 },
+    { L: 0.80, m: 0.60, c: 0.50, theta0: 0 },
+    { L: 0.80, m: 0.60, c: 0.50, theta0: 0 }
+  ];
+
+  const links = defaultSpec.map((spec) => ({
+    L: spec.L,
+    m: spec.m,
+    c: spec.c,
+    theta0: spec.theta0 * Math.PI / 180
+  }));
+
+  const dom = {
+    stage: document.getElementById("stage"),
+    canvas: document.getElementById("scene"),
+    simTime: document.getElementById("sim-time"),
+    stateChip: document.getElementById("state-chip"),
+    stateLabel: document.getElementById("state-label"),
+    playButton: document.getElementById("play-button"),
+    playLabel: document.getElementById("play-label"),
+    resetButton: document.getElementById("reset-button"),
+    speedRange: document.getElementById("speed-range"),
+    speedValue: document.getElementById("speed-value"),
+    linkMinus: document.getElementById("link-minus"),
+    linkPlus: document.getElementById("link-plus"),
+    linkCount: document.getElementById("link-count"),
+    linkList: document.getElementById("link-list"),
+    editor: document.getElementById("editor"),
+    editDot: document.getElementById("edit-dot"),
+    editIndex: document.getElementById("edit-index"),
+    editInertia: document.getElementById("edit-inertia"),
+    lengthRange: document.getElementById("length-range"),
+    massRange: document.getElementById("mass-range"),
+    comRange: document.getElementById("com-range"),
+    angleRange: document.getElementById("angle-range"),
+    lengthOutput: document.getElementById("length-output"),
+    massOutput: document.getElementById("mass-output"),
+    comOutput: document.getElementById("com-output"),
+    angleOutput: document.getElementById("angle-output"),
+    randomPose: document.getElementById("random-pose"),
+    resetPose: document.getElementById("reset-pose"),
+    trailToggle: document.getElementById("trail-toggle"),
+    vectorToggle: document.getElementById("vector-toggle"),
+    liveEnergy: document.getElementById("live-energy"),
+    liveH: document.getElementById("live-h"),
+    liveP: document.getElementById("live-p"),
+    statEnergy: document.getElementById("stat-energy"),
+    statEnergySub: document.getElementById("stat-energy-sub"),
+    statH: document.getElementById("stat-h"),
+    statHSub: document.getElementById("stat-h-sub"),
+    statP: document.getElementById("stat-p"),
+    statPSub: document.getElementById("stat-p-sub"),
+    energyList: document.getElementById("energy-list"),
+    momentumList: document.getElementById("momentum-list"),
+    angularList: document.getElementById("angular-list"),
+    themeToggle: document.getElementById("theme-toggle"),
+    themeIcon: document.getElementById("theme-icon"),
+    gravityChip: document.getElementById("gravity-chip")
+  };
+
+  const ctx = dom.canvas.getContext("2d");
+  let count = 3;
+  let selected = 0;
+
+  let derived = null;
+  let state = null;
+  let k1 = null;
+  let k2 = null;
+  let k3 = null;
+  let k4 = null;
+  let tempState = null;
+
+  let simTime = 0;
+  let accumulator = 0;
+  let playing = true;
+  let speed = 1;
+  let trailOn = true;
+  let vectorsOn = false;
+  let trail = [];
+  let energy0 = 0;
+  let h0 = 0;
+  let p0x = 0;
+  let p0y = 0;
+  let lastFrame = 0;
+  let lastTelemetry = 0;
+  let lastTrailPoint = null;
+  let metricRows = null;
+  let linkRowRefs = [];
+  let palette = null;
+  let reduceMotion = false;
+
+  try {
+    reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (error) {
+    reduceMotion = false;
+  }
+  playing = !reduceMotion;
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function fmt(value, digits = 2) {
+    if (!Number.isFinite(value)) return "—";
+    let clean = Math.abs(value) < 0.5 * Math.pow(10, -digits) ? 0 : value;
+    return clean.toFixed(digits).replace("-", MINUS);
+  }
+
+  function fmtAngle(radians) {
+    const degrees = Math.round(radians * 180 / Math.PI);
+    return `${degrees < 0 ? MINUS : ""}${Math.abs(degrees)}°`;
+  }
+
+  function fmtSigned(value, digits = 4) {
+    if (!Number.isFinite(value)) return "—";
+    const abs = Math.abs(value);
+    if (abs < 0.5 * Math.pow(10, -digits)) return (0).toFixed(digits);
+    return (value < 0 ? MINUS : "+") + abs.toFixed(digits);
+  }
+
+  function niceStep(value) {
+    if (!Number.isFinite(value) || value <= 0) return 1;
+    const power = Math.pow(10, Math.floor(Math.log10(value)));
+    const n = value / power;
+    const factor = n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10;
+    return factor * power;
+  }
+
+  function buildDerived() {
+    const n = count;
+    const L = new Float64Array(n);
+    const m = new Float64Array(n);
+    const a = new Float64Array(n);
+    const I = new Float64Array(n);
+    let totalLength = 0;
+
+    for (let i = 0; i < n; i++) {
+      L[i] = links[i].L;
+      m[i] = links[i].m;
+      a[i] = links[i].m > 0 ? links[i].c * links[i].L : 0;
+      I[i] = m[i] * links[i].c * (1 - links[i].c) * L[i] * L[i];
+      totalLength += L[i];
+    }
+
+    const tailMass = new Float64Array(n + 1);
+    for (let i = n - 1; i >= 0; i--) tailMass[i] = tailMass[i + 1] + m[i];
+
+    const beta = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      beta[i] = m[i] * a[i] + L[i] * tailMass[i + 1];
+    }
+
+    const A = Array.from({ length: n }, () => new Float64Array(n));
+    for (let j = 0; j < n; j++) {
+      A[j][j] = m[j] * a[j] * a[j] + L[j] * L[j] * tailMass[j + 1];
+      for (let k = j + 1; k < n; k++) {
+        const value = L[j] * beta[k];
+        A[j][k] = value;
+        A[k][j] = value;
+      }
+    }
+
+    derived = { n, L, m, a, I, beta, A, totalLength };
+  }
+
+  function ensureStateBuffers() {
+    const length = count * 2;
+    if (!state || state.length !== length) {
+      state = new Float64Array(length);
+      k1 = new Float64Array(length);
+      k2 = new Float64Array(length);
+      k3 = new Float64Array(length);
+      k4 = new Float64Array(length);
+      tempState = new Float64Array(length);
+    }
+  }
+
+  function accelerations(theta, omega) {
+    const n = derived.n;
+    const matrix = new Float64Array(n * n);
+    const rhs = new Float64Array(n);
+
+    for (let j = 0; j < n; j++) {
+      const tj = theta[j];
+      for (let k = 0; k < n; k++) {
+        const massTerm = derived.A[j][k] * Math.cos(tj - theta[k]);
+        matrix[j * n + k] = massTerm + (j === k ? derived.I[j] : 0);
+      }
+
+      let coriolis = 0;
+      for (let k = 0; k < n; k++) {
+        if (k === j) continue;
+        coriolis += derived.A[j][k] * Math.sin(tj - theta[k]) * omega[k] * omega[k];
+      }
+      rhs[j] = -GRAVITY * derived.beta[j] * Math.sin(tj) - coriolis;
+    }
+
+    return solveLinear(matrix, rhs, n);
+  }
+
+  function solveLinear(matrix, vector, n) {
+    const a = new Float64Array(matrix);
+    const b = new Float64Array(vector);
+
+    for (let col = 0; col < n; col++) {
+      let pivotRow = col;
+      let pivotAbs = Math.abs(a[col * n + col]);
+      for (let row = col + 1; row < n; row++) {
+        const candidate = Math.abs(a[row * n + col]);
+        if (candidate > pivotAbs) {
+          pivotAbs = candidate;
+          pivotRow = row;
+        }
+      }
+
+      if (pivotAbs < 1e-13) {
+        a[col * n + col] += 1e-10;
+        pivotAbs = Math.abs(a[col * n + col]);
+      }
+
+      if (pivotRow !== col) {
+        for (let c = col; c < n; c++) {
+          const swap = a[col * n + c];
+          a[col * n + c] = a[pivotRow * n + c];
+          a[pivotRow * n + c] = swap;
+        }
+        const swapB = b[col];
+        b[col] = b[pivotRow];
+        b[pivotRow] = swapB;
+      }
+
+      const pivot = a[col * n + col];
+      for (let row = col + 1; row < n; row++) {
+        const factor = a[row * n + col] / pivot;
+        if (factor === 0) continue;
+        a[row * n + col] = 0;
+        for (let c = col + 1; c < n; c++) {
+          a[row * n + c] -= factor * a[col * n + c];
+        }
+        b[row] -= factor * b[col];
+      }
+    }
+
+    const result = new Float64Array(n);
+    for (let row = n - 1; row >= 0; row--) {
+      let sum = b[row];
+      for (let col = row + 1; col < n; col++) {
+        sum -= a[row * n + col] * result[col];
+      }
+      result[row] = sum / a[row * n + row];
+    }
+    return result;
+  }
+
+  function stateDerivative(y, out) {
+    const n = derived.n;
+    const theta = y.subarray(0, n);
+    const omega = y.subarray(n, 2 * n);
+    const alpha = accelerations(theta, omega);
+    for (let i = 0; i < n; i++) {
+      out[i] = omega[i];
+      out[n + i] = alpha[i];
+    }
+  }
+
+  function rk4Step(y, h) {
+    const length = y.length;
+    stateDerivative(y, k1);
+    for (let i = 0; i < length; i++) tempState[i] = y[i] + h * 0.5 * k1[i];
+    stateDerivative(tempState, k2);
+    for (let i = 0; i < length; i++) tempState[i] = y[i] + h * 0.5 * k2[i];
+    stateDerivative(tempState, k3);
+    for (let i = 0; i < length; i++) tempState[i] = y[i] + h * k3[i];
+    stateDerivative(tempState, k4);
+    for (let i = 0; i < length; i++) {
+      y[i] += (h / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]);
+    }
+  }
+
+  function computeLinkData() {
+    const n = derived.n;
+    const theta = state.subarray(0, n);
+    const omega = state.subarray(n, 2 * n);
+    const rows = new Array(n);
+
+    let jointX = 0;
+    let jointY = 0;
+    let dropSum = 0;
+
+    for (let i = 0; i < n; i++) {
+      const angle = theta[i];
+      const angularVelocity = omega[i];
+      const sin = Math.sin(angle);
+      const cos = Math.cos(angle);
+      const length = derived.L[i];
+      const comDistance = derived.a[i];
+      const mass = derived.m[i];
+      const inertia = derived.I[i];
+
+      const x0 = jointX;
+      const y0 = jointY;
+      const x1 = jointX + length * sin;
+      const y1 = jointY - length * cos;
+      const cx = jointX + comDistance * sin;
+      const cy = jointY - comDistance * cos;
+
+      let vx = 0;
+      let vy = 0;
+      for (let j = 0; j <= i; j++) {
+        const distance = j < i ? derived.L[j] : comDistance;
+        vx += distance * Math.cos(theta[j]) * omega[j];
+        vy += distance * Math.sin(theta[j]) * omega[j];
+      }
+
+      const px = mass * vx;
+      const py = mass * vy;
+      const pMag = Math.hypot(px, py);
+      const keTrans = 0.5 * mass * (vx * vx + vy * vy);
+      const keRot = 0.5 * inertia * angularVelocity * angularVelocity;
+      const ke = keTrans + keRot;
+      const pe = mass * GRAVITY * (dropSum + comDistance * (1 - cos));
+      const totalEnergy = ke + pe;
+      const spin = inertia * angularVelocity;
+      const angularMomentum = cx * py - cy * px + spin;
+
+      rows[i] = {
+        i,
+        L: length,
+        m: mass,
+        c: links[i].c,
+        a: comDistance,
+        I: inertia,
+        theta: angle,
+        omega: angularVelocity,
+        x0, y0, x1, y1,
+        cx, cy,
+        vx, vy,
+        px, py, pMag,
+        keTrans, keRot, ke, pe,
+        energy: totalEnergy,
+        spin,
+        H: angularMomentum
+      };
+
+      jointX = x1;
+      jointY = y1;
+      dropSum += length * (1 - cos);
+    }
+
+    return rows;
+  }
+
+  function systemSnapshot() {
+    const rows = computeLinkData();
+    let energy = 0;
+    let h = 0;
+    let px = 0;
+    let py = 0;
+    let gravityTorque = 0;
+    for (let i = 0; i < rows.length; i++) {
+      energy += rows[i].energy;
+      h += rows[i].H;
+      px += rows[i].px;
+      py += rows[i].py;
+      gravityTorque -= GRAVITY * rows[i].m * rows[i].cx;
+    }
+    return { rows, energy, h, px, py, pMag: Math.hypot(px, py), gravityTorque };
+  }
+
+  function resetSimulation() {
+    buildDerived();
+    ensureStateBuffers();
+    const n = count;
+    for (let i = 0; i < n; i++) {
+      state[i] = links[i].theta0;
+      state[n + i] = 0;
+    }
+    simTime = 0;
+    accumulator = 0;
+    trail = [];
+    lastTrailPoint = null;
+    const snapshot = systemSnapshot();
+    energy0 = snapshot.energy;
+    h0 = snapshot.h;
+    p0x = snapshot.px;
+    p0y = snapshot.py;
+    dom.simTime.textContent = "0.00 s";
+    updateTelemetry(true);
+  }
+
+  function setPlaying(next) {
+    playing = next;
+    accumulator = 0;
+    lastFrame = performance.now();
+    updatePlaybackUI();
+    drawScene();
+  }
+
+  function updatePlaybackUI() {
+    dom.playButton.classList.toggle("is-playing", playing);
+    dom.playLabel.textContent = playing ? "Pause" : "Play";
+    dom.stateLabel.textContent = playing ? "running" : "paused";
+    dom.stateChip.classList.toggle("is-running", playing);
+  }
+
+  function speedChanged() {
+    speed = parseFloat(dom.speedRange.value);
+    dom.speedValue.textContent = speed.toFixed(2) + "×";
+  }
+
+  function createMetricRow(index, signed) {
+    const row = document.createElement("div");
+    row.className = "mrow";
+    row.style.setProperty("--c", `var(--series-${index + 1})`);
+
+    const label = document.createElement("div");
+    label.className = "mlabel";
+    const dot = document.createElement("i");
+    const labelText = document.createElement("span");
+    labelText.textContent = `L${index + 1}`;
+    label.append(dot, labelText);
+
+    const body = document.createElement("div");
+    body.className = "mbody";
+
+    const top = document.createElement("div");
+    top.className = "mtop";
+
+    const track = document.createElement("div");
+    track.className = "mtrack" + (signed ? " signed" : "");
+    const bar = document.createElement("div");
+    bar.className = "mbar";
+    track.appendChild(bar);
+
+    const value = document.createElement("div");
+    value.className = "mval";
+    value.textContent = "0.00";
+
+    top.append(track, value);
+
+    const sub = document.createElement("div");
+    sub.className = "msub";
+
+    body.append(top, sub);
+    row.append(label, body);
+
+    return { row, bar, value, sub };
+  }
+
+  function buildMetricRows() {
+    dom.energyList.textContent = "";
+    dom.momentumList.textContent = "";
+    dom.angularList.textContent = "";
+
+    const energyRows = [];
+    const momentumRows = [];
+    const angularRows = [];
+
+    for (let i = 0; i < count; i++) {
+      const energy = createMetricRow(i, false);
+      const momentum = createMetricRow(i, false);
+      const angular = createMetricRow(i, true);
+      dom.energyList.appendChild(energy.row);
+      dom.momentumList.appendChild(momentum.row);
+      dom.angularList.appendChild(angular.row);
+      energyRows.push(energy);
+      momentumRows.push(momentum);
+      angularRows.push(angular);
+    }
+
+    metricRows = { energy: energyRows, momentum: momentumRows, angular: angularRows };
+  }
+
+  function buildLinkList() {
+    dom.linkList.textContent = "";
+    linkRowRefs = [];
+
+    for (let i = 0; i < count; i++) {
+      const link = links[i];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "link-row";
+      button.style.setProperty("--link-color", `var(--series-${i + 1})`);
+      button.setAttribute("aria-label", `Edit link ${i + 1}`);
+      button.setAttribute("aria-pressed", "false");
+
+      const name = document.createElement("span");
+      name.className = "link-name";
+      const dot = document.createElement("i");
+      dot.className = "link-dot";
+      const nameText = document.createElement("span");
+      nameText.textContent = `L${i + 1}`;
+      name.append(dot, nameText);
+
+      const length = document.createElement("span");
+      const mass = document.createElement("span");
+      const com = document.createElement("span");
+      const angle = document.createElement("span");
+
+      button.append(name, length, mass, com, angle);
+      button.addEventListener("click", () => selectLink(i));
+      dom.linkList.appendChild(button);
+      linkRowRefs.push({ button, length, mass, com, angle });
+    }
+
+    updateLinkList();
+  }
+
+  function updateLinkList() {
+    for (let i = 0; i < linkRowRefs.length; i++) {
+      const link = links[i];
+      linkRowRefs[i].length.textContent = `${link.L.toFixed(2)} m`;
+      linkRowRefs[i].mass.textContent = `${link.m.toFixed(2)} kg`;
+      linkRowRefs[i].com.textContent = `${Math.round(link.c * 100)}%`;
+      linkRowRefs[i].angle.textContent = fmtAngle(link.theta0);
+      linkRowRefs[i].button.setAttribute("aria-pressed", i === selected ? "true" : "false");
+    }
+  }
+
+  function selectLink(index) {
+    selected = clamp(index, 0, count - 1);
+    updateLinkList();
+    syncEditor();
+    drawScene();
+  }
+
+  function syncEditor() {
+    const link = links[selected];
+    dom.editIndex.textContent = String(selected + 1);
+    dom.editDot.style.background = `var(--series-${selected + 1})`;
+    dom.editor.style.setProperty("--link-color", `var(--series-${selected + 1})`);
+
+    dom.lengthRange.value = String(link.L);
+    dom.massRange.value = String(link.m);
+    dom.comRange.value = String(Math.round(link.c * 100));
+    dom.angleRange.value = String(Math.round(link.theta0 * 180 / Math.PI));
+
+    updateEditorOutputs();
+  }
+
+  function updateEditorOutputs() {
+    const link = links[selected];
+    const inertia = link.m * link.c * (1 - link.c) * link.L * link.L;
+    dom.lengthOutput.textContent = `${link.L.toFixed(2)} m`;
+    dom.massOutput.textContent = `${link.m.toFixed(2)} kg`;
+    dom.comOutput.innerHTML = `${Math.round(link.c * 100)}% <small>· ${(link.c * link.L).toFixed(2)} m</small>`;
+    dom.angleOutput.textContent = fmtAngle(link.theta0);
+    dom.editInertia.textContent = `I ${inertia.toFixed(3)} kg·m²`;
+  }
+
+  function updateConfiguration() {
+    buildDerived();
+    resetSimulation();
+    updateLinkList();
+    updateEditorOutputs();
+    dom.canvas.setAttribute(
+      "aria-label",
+      `Animation of a ${count}-link planar pendulum. Live values for energy, momentum, and angular momentum are listed below.`
+    );
+    drawScene();
+  }
+
+  function setCount(nextCount) {
+    const next = clamp(nextCount, 1, MAX_LINKS);
+    if (next === count) return;
+    count = next;
+    selected = Math.min(selected, count - 1);
+    dom.linkCount.textContent = String(count);
+    dom.linkMinus.disabled = count === 1;
+    dom.linkPlus.disabled = count === MAX_LINKS;
+    buildLinkList();
+    buildMetricRows();
+    syncEditor();
+    updateConfiguration();
+  }
+
+  function handleLinkParameter(key, value) {
+    const link = links[selected];
+    if (key === "L") link.L = clamp(value, 0.30, 1.80);
+    if (key === "m") link.m = clamp(value, 0.20, 4.00);
+    if (key === "c") link.c = clamp(value, 0.10, 0.90);
+    if (key === "theta0") link.theta0 = clamp(value, -Math.PI, Math.PI);
+    updateLinkList();
+    updateEditorOutputs();
+    updateConfiguration();
+  }
+
+  function randomPose() {
+    for (let i = 0; i < count; i++) {
+      let angle = (Math.random() * 320 - 160) * Math.PI / 180;
+      if (i === 0 && Math.abs(angle) < 35 * Math.PI / 180) {
+        angle = (angle < 0 ? -1 : 1) * 80 * Math.PI / 180;
+      }
+      links[i].theta0 = angle;
+    }
+    updateLinkList();
+    syncEditor();
+    updateConfiguration();
+  }
+
+  function updateTelemetry(force) {
+    const snapshot = systemSnapshot();
+    const rows = snapshot.rows;
+    const eTotal = snapshot.energy;
+    const hTotal = snapshot.h;
+    const pMag = snapshot.pMag;
+
+    dom.liveEnergy.textContent = fmt(eTotal, 2);
+    dom.liveH.textContent = fmt(hTotal, 2);
+    dom.liveP.textContent = fmt(pMag, 2);
+
+    dom.statEnergy.textContent = fmt(eTotal, 2);
+    dom.statEnergySub.textContent = `ΔE ${fmtSigned(eTotal - energy0, 4)} J since release`;
+    dom.statH.textContent = fmt(hTotal, 2);
+    dom.statHSub.textContent = `ΔH ${fmtSigned(hTotal - h0, 4)} · τg ${fmtSigned(snapshot.gravityTorque, 2)} N·m`;
+    dom.statP.textContent = fmt(pMag, 2);
+    dom.statPSub.textContent = `px ${fmtSigned(snapshot.px, 2)} · py ${fmtSigned(snapshot.py, 2)}`;
+
+    if (!metricRows || metricRows.energy.length !== count) return;
+
+    let maxEnergy = 0;
+    let maxMomentum = 0;
+    let maxAngular = 0;
+    for (let i = 0; i < rows.length; i++) {
+      maxEnergy = Math.max(maxEnergy, rows[i].energy);
+      maxMomentum = Math.max(maxMomentum, rows[i].pMag);
+      maxAngular = Math.max(maxAngular, Math.abs(rows[i].H));
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const energyRow = metricRows.energy[i];
+      const momentumRow = metricRows.momentum[i];
+      const angularRow = metricRows.angular[i];
+
+      const energyPct = maxEnergy > 1e-9 ? clamp(row.energy / maxEnergy, 0, 1) * 100 : 0;
+      energyRow.bar.style.width = energyPct.toFixed(3) + "%";
+      energyRow.value.textContent = fmt(row.energy, 2);
+      energyRow.sub.textContent = `K ${fmt(row.ke, 2)} · U ${fmt(row.pe, 2)}`;
+
+      const momentumPct = maxMomentum > 1e-9 ? clamp(row.pMag / maxMomentum, 0, 1) * 100 : 0;
+      momentumRow.bar.style.width = momentumPct.toFixed(3) + "%";
+      momentumRow.value.textContent = fmt(row.pMag, 2);
+      momentumRow.sub.textContent = `px ${fmt(row.px, 2)} · py ${fmt(row.py, 2)}`;
+
+      const angularPct = maxAngular > 1e-9 ? clamp(Math.abs(row.H) / maxAngular, 0, 1) * 50 : 0;
+      const negative = row.H < 0;
+      angularRow.bar.classList.toggle("negative", negative);
+      angularRow.bar.style.left = negative ? "auto" : "50%";
+      angularRow.bar.style.right = negative ? "50%" : "auto";
+      angularRow.bar.style.width = angularPct.toFixed(3) + "%";
+      angularRow.value.textContent = fmt(row.H, 2);
+      angularRow.sub.textContent = `spin ${fmt(row.spin, 2)}`;
+    }
+
+    dom.simTime.textContent = simTime.toFixed(2) + " s";
+  }
+
+  function appendTrailPoint() {
+    if (!trailOn || !derived) return;
+    const last = computeLinkData()[count - 1];
+    if (!last) return;
+    const x = last.x1;
+    const y = last.y1;
+    if (
+      !lastTrailPoint ||
+      Math.hypot(x - lastTrailPoint.x, y - lastTrailPoint.y) > 0.012
+    ) {
+      trail.push({ x, y });
+      lastTrailPoint = { x, y };
+      if (trail.length > 190) trail.shift();
+    }
+  }
+
+  function readPalette() {
+    const styles = getComputedStyle(document.documentElement);
+    const series = [];
+    for (let i = 1; i <= MAX_LINKS; i++) {
+      series.push(styles.getPropertyValue(`--series-${i}`).trim() || "#257de0");
+    }
+    palette = {
+      series,
+      stage: styles.getPropertyValue("--stage").trim(),
+      grid: styles.getPropertyValue("--stage-grid").trim(),
+      gridStrong: styles.getPropertyValue("--stage-grid-strong").trim(),
+      ink: styles.getPropertyValue("--stage-ink").trim(),
+      muted: styles.getPropertyValue("--stage-muted").trim(),
+      surface: styles.getPropertyValue("--stage-surface").trim(),
+      shadow: styles.getPropertyValue("--stage-shadow").trim(),
+      glow: styles.getPropertyValue("--stage-glow").trim()
+    };
+  }
+
+  function fitCanvas() {
+    const rect = dom.canvas.getBoundingClientRect();
+    const width = Math.max(1, Math.round(rect.width));
+    const height = Math.max(1, Math.round(rect.height));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.25);
+    const pixelWidth = Math.round(width * dpr);
+    const pixelHeight = Math.round(height * dpr);
+    if (dom.canvas.width !== pixelWidth || dom.canvas.height !== pixelHeight) {
+      dom.canvas.width = pixelWidth;
+      dom.canvas.height = pixelHeight;
+    }
+    return { width, height, dpr };
+  }
+
+  function drawScene() {
+    if (!palette) readPalette();
+    if (!derived) buildDerived();
+
+    const { width, height, dpr } = fitCanvas();
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+
+    const totalLength = Math.max(derived.totalLength, 0.001);
+    const scale = Math.min(width * 0.455, height * 0.43) / totalLength;
+    const pivotX = width * 0.5;
+    const pivotY = height * 0.46;
+
+    const glowRadius = Math.max(width, height) * 0.58;
+    const glow = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, glowRadius);
+    glow.addColorStop(0, palette.glow || "rgba(37,125,224,0.05)");
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+
+    drawGrid(pivotX, pivotY, scale, width, height);
+
+    const rows = computeLinkData();
+    const lastColor = palette.series[Math.max(0, count - 1)];
+
+    drawTrail(pivotX, pivotY, scale, lastColor);
+    if (vectorsOn) drawMomentumVectors(rows, pivotX, pivotY, scale);
+    drawLinks(rows, pivotX, pivotY, scale);
+    drawPivot(pivotX, pivotY);
+  }
+
+  function drawGrid(pivotX, pivotY, scale, width, height) {
+    ctx.save();
+    ctx.strokeStyle = palette.grid;
+    ctx.lineWidth = 1;
+
+    ctx.beginPath();
+    ctx.moveTo(0, pivotY);
+    ctx.lineTo(width, pivotY);
+    ctx.moveTo(pivotX, 0);
+    ctx.lineTo(pivotX, height);
+    ctx.stroke();
+
+    const ringStep = niceStep(Math.max(derived.totalLength / 4, 0.05));
+    ctx.strokeStyle = palette.grid;
+    for (let radius = ringStep; radius <= derived.totalLength * 1.02; radius += ringStep) {
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, radius * scale, 0, TAU);
+      ctx.stroke();
+    }
+
+    ctx.strokeStyle = palette.gridStrong;
+    ctx.globalAlpha = 0.6;
+    ctx.beginPath();
+    ctx.arc(pivotX, pivotY, derived.totalLength * scale, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTrail(pivotX, pivotY, scale, color) {
+    if (!trailOn || trail.length < 2) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = "round";
+    for (let i = 1; i < trail.length; i++) {
+      const previous = trail[i - 1];
+      const current = trail[i];
+      const alpha = (i / trail.length) * 0.3;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      ctx.moveTo(pivotX + previous.x * scale, pivotY - previous.y * scale);
+      ctx.lineTo(pivotX + current.x * scale, pivotY - current.y * scale);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawMomentumVectors(rows, pivotX, pivotY, scale) {
+    let maxMomentum = 0;
+    for (let i = 0; i < rows.length; i++) {
+      maxMomentum = Math.max(maxMomentum, rows[i].pMag);
+    }
+    if (maxMomentum < 1e-9) return;
+
+    ctx.save();
+    ctx.strokeStyle = palette.ink;
+    ctx.fillStyle = palette.ink;
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.78;
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      if (row.pMag < 1e-7) continue;
+      const startX = pivotX + row.cx * scale;
+      const startY = pivotY - row.cy * scale;
+      const directionX = row.px / row.pMag;
+      const directionY = -row.py / row.pMag;
+      const length = 18 + 46 * (row.pMag / maxMomentum);
+      const offset = 5.5;
+      const x1 = startX + directionX * offset;
+      const y1 = startY + directionY * offset;
+      const x2 = x1 + directionX * length;
+      const y2 = y1 + directionY * length;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const head = 5.2;
+      const leftX = x2 - directionX * head - directionY * head * 0.58;
+      const leftY = y2 - directionY * head + directionX * head * 0.58;
+      const rightX = x2 - directionX * head + directionY * head * 0.58;
+      const rightY = y2 - directionY * head - directionX * head * 0.58;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(leftX, leftY);
+      ctx.lineTo(rightX, rightY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawLinks(rows, pivotX, pivotY, scale) {
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const x0 = pivotX + row.x0 * scale;
+      const y0 = pivotY - row.y0 * scale;
+      const x1 = pivotX + row.x1 * scale;
+      const y1 = pivotY - row.y1 * scale;
+      const color = palette.series[i];
+      const width = clamp(5 + 4 * Math.sqrt(row.m / 4), 5.5, 10);
+
+      if (i === selected) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = width + 12;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.strokeStyle = palette.shadow;
+      ctx.lineWidth = width + 3.5;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0 + 1);
+      ctx.lineTo(x1, y1 + 1);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+
+      ctx.strokeStyle = palette.surface;
+      ctx.globalAlpha = 0.32;
+      ctx.lineWidth = Math.max(1.2, width * 0.22);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const x1 = pivotX + row.x1 * scale;
+      const y1 = pivotY - row.y1 * scale;
+      const x0 = pivotX + row.x0 * scale;
+      const y0 = pivotY - row.y0 * scale;
+      const color = palette.series[i];
+      const comX = pivotX + row.cx * scale;
+      const comY = pivotY - row.cy * scale;
+
+      ctx.fillStyle = palette.surface;
+      ctx.strokeStyle = palette.ink;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(x1, y1, 3.2, 0, TAU);
+      ctx.fill();
+      ctx.stroke();
+
+      const comRadius = clamp(3.4 + 1.3 * Math.sqrt(row.m), 4.2, 6.8);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(comX, comY, comRadius, 0, TAU);
+      ctx.fill();
+      ctx.strokeStyle = palette.surface;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const middleX = (x0 + x1) * 0.5;
+      const middleY = (y0 + y1) * 0.5;
+      let nx = -(y1 - y0);
+      let ny = x1 - x0;
+      const nLength = Math.hypot(nx, ny) || 1;
+      nx /= nLength;
+      ny /= nLength;
+      if (nx < 0 || (Math.abs(nx) < 0.2 && ny < 0)) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const labelX = middleX + nx * 13;
+      const labelY = middleY + ny * 13;
+      ctx.font = '500 9.5px "IBM Plex Mono", monospace';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = palette.stage;
+      ctx.strokeText(String(i + 1), labelX, labelY);
+      ctx.globalAlpha = 0.82;
+      ctx.fillStyle = palette.ink;
+      ctx.fillText(String(i + 1), labelX, labelY);
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  function drawPivot(pivotX, pivotY) {
+    ctx.save();
+    ctx.strokeStyle = palette.ink;
+    ctx.fillStyle = palette.surface;
+    ctx.lineWidth = 1.6;
+
+    ctx.beginPath();
+    ctx.moveTo(pivotX - 17, pivotY - 10);
+    ctx.lineTo(pivotX + 17, pivotY - 10);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(pivotX, pivotY, 7.5, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = palette.ink;
+    ctx.beginPath();
+    ctx.arc(pivotX, pivotY, 2.4, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function animate(now) {
+    if (!lastFrame) lastFrame = now;
+    const realDelta = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+    lastFrame = now;
+
+    if (playing) {
+      accumulator += realDelta * speed;
+      let steps = 0;
+      while (accumulator >= DT && steps < 120) {
+        rk4Step(state, DT);
+        simTime += DT;
+        accumulator -= DT;
+        steps++;
+      }
+      if (steps === 120) accumulator = 0;
+      appendTrailPoint();
+    }
+
+    if (now - lastTelemetry > 80) {
+      updateTelemetry(false);
+      lastTelemetry = now;
+    }
+
+    drawScene();
+    requestAnimationFrame(animate);
+  }
+
+  function initTheme() {
+    let saved = null;
+    try {
+      saved = localStorage.getItem("pendulum-chain-theme");
+    } catch (error) {
+      saved = null;
+    }
+    if (saved === "light" || saved === "dark") {
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+    updateThemeIcon();
+    readPalette();
+  }
+
+  function effectiveTheme() {
+    const explicit = document.documentElement.getAttribute("data-theme");
+    if (explicit === "light" || explicit === "dark") return explicit;
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (error) {
+      return "light";
+    }
+  }
+
+  function updateThemeIcon() {
+    const theme = effectiveTheme();
+    if (theme === "dark") {
+      dom.themeIcon.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3.1"/><path d="M8 1.4v1.6M8 13v1.6M1.4 8h1.6M13 8h1.6M3.9 3.9l1.1 1.1M11 11l1.1 1.1M12.1 3.9 11 5M5 11l-1.1 1.1"/></svg>';
+      dom.themeToggle.setAttribute("aria-label", "Switch to light theme");
+    } else {
+      dom.themeIcon.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.4 10.4A5.7 5.7 0 0 1 5.6 2.6a5.8 5.8 0 1 0 7.8 7.8Z"/></svg>';
+      dom.themeToggle.setAttribute("aria-label", "Switch to dark theme");
+    }
+  }
+
+  function toggleTheme() {
+    const next = effectiveTheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("pendulum-chain-theme", next);
+    } catch (error) {
+      // Theme preference is optional.
+    }
+    updateThemeIcon();
+    readPalette();
+    drawScene();
+  }
+
+  function bindEvents() {
+    dom.playButton.addEventListener("click", () => setPlaying(!playing));
+    dom.resetButton.addEventListener("click", resetSimulation);
+    dom.speedRange.addEventListener("input", speedChanged);
+    dom.linkMinus.addEventListener("click", () => setCount(count - 1));
+    dom.linkPlus.addEventListener("click", () => {
+      const oldCount = count;
+      setCount(count + 1);
+      if (count > oldCount) {
+        selected = count - 1;
+        updateLinkList();
+        syncEditor();
+        drawScene();
+      }
+    });
+
+    dom.lengthRange.addEventListener("input", () => {
+      handleLinkParameter("L", parseFloat(dom.lengthRange.value));
+    });
+    dom.massRange.addEventListener("input", () => {
+      handleLinkParameter("m", parseFloat(dom.massRange.value));
+    });
+    dom.comRange.addEventListener("input", () => {
+      handleLinkParameter("c", parseInt(dom.comRange.value, 10) / 100);
+    });
+    dom.angleRange.addEventListener("input", () => {
+      handleLinkParameter("theta0", parseInt(dom.angleRange.value, 10) * Math.PI / 180);
+    });
+
+    dom.randomPose.addEventListener("click", randomPose);
+    dom.resetPose.addEventListener("click", resetSimulation);
+
+    dom.trailToggle.addEventListener("change", () => {
+      trailOn = dom.trailToggle.checked;
+      if (!trailOn) {
+        trail = [];
+        lastTrailPoint = null;
+      }
+      drawScene();
+    });
+    dom.vectorToggle.addEventListener("change", () => {
+      vectorsOn = dom.vectorToggle.checked;
+      drawScene();
+    });
+    dom.themeToggle.addEventListener("click", toggleTheme);
+
+    window.addEventListener("keydown", (event) => {
+      const target = event.target;
+      if (target && target.closest && target.closest("input, button, select, textarea, summary")) return;
+      if (event.code === "Space") {
+        event.preventDefault();
+        setPlaying(!playing);
+      } else if (event.key === "r" || event.key === "R") {
+        resetSimulation();
+      }
+    });
+
+    if (window.matchMedia) {
+      const media = window.matchMedia("(prefers-color-scheme: dark)");
+      const listener = () => {
+        if (!document.documentElement.getAttribute("data-theme")) {
+          updateThemeIcon();
+          readPalette();
+          drawScene();
+        }
+      };
+      if (media.addEventListener) media.addEventListener("change", listener);
+      else if (media.addListener) media.addListener(listener);
+    }
+
+    const resizeObserver = new ResizeObserver(() => {
+      drawScene();
+    });
+    resizeObserver.observe(dom.stage);
+    window.addEventListener("resize", () => drawScene());
+  }
+
+  function init() {
+    initTheme();
+    dom.linkCount.textContent = String(count);
+    dom.linkMinus.disabled = count === 1;
+    dom.linkPlus.disabled = count === MAX_LINKS;
+    dom.gravityChip.innerHTML = `g <strong>${GRAVITY.toFixed(2)}</strong> m/s²`;
+    dom.speedValue.textContent = speed.toFixed(2) + "×";
+    buildDerived();
+    ensureStateBuffers();
+    buildLinkList();
+    buildMetricRows();
+    syncEditor();
+    resetSimulation();
+    updatePlaybackUI();
+    bindEvents();
+    lastFrame = performance.now();
+    requestAnimationFrame(animate);
+  }
+
+  init();
+})();
+</script>
