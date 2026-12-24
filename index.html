@@ -1,6 +1,6 @@
 <title>Pendulum Chain Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="An interactive multi-link pendulum lab for mechanics. Set one to six links, each with its own length, mass, center of mass, and starting angle, then release the chain. Live readouts show kinetic and potential energy, linear momentum, and angular momentum for every link, with system totals and conservation notes.">
+<meta name="claude:search" content="An interactive multi-link pendulum lab for mechanics. Set one to six links, each with its own length, mass, center of mass, and starting angle. Drag links to pose the chain, fire steel spheres at it, and choose a world gravity. Live readouts show energy, linear momentum, and angular momentum for every link, plus system totals.">
 <script>(function(){try{var t=localStorage.getItem("pendulum-chain-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,6 +47,10 @@
   --stage-muted: #71808d;
   --stage-surface: #fbfdff;
   --stage-shadow: rgba(20, 32, 43, 0.16);
+  --sphere-hi: #ffffff;
+  --sphere-mid: #c7d2dc;
+  --sphere-lo: #75828f;
+  --sphere-edge: #4d5965;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -87,6 +91,10 @@
     --stage-muted: #7d8c9b;
     --stage-surface: #0d151d;
     --stage-shadow: rgba(0, 0, 0, 0.48);
+    --sphere-hi: #ffffff;
+    --sphere-mid: #c7d2dc;
+    --sphere-lo: #667586;
+    --sphere-edge: #0d151d;
   }
 }
 
@@ -127,6 +135,10 @@
   --stage-muted: #7d8c9b;
   --stage-surface: #0d151d;
   --stage-shadow: rgba(0, 0, 0, 0.48);
+  --sphere-hi: #ffffff;
+  --sphere-mid: #c7d2dc;
+  --sphere-lo: #667586;
+  --sphere-edge: #0d151d;
 }
 
 * { box-sizing: border-box; }
@@ -325,7 +337,12 @@ h1 {
   width: 100%;
   height: 100%;
   display: block;
+  touch-action: none;
 }
+
+#scene.is-link-hover { cursor: grab; }
+#scene.is-dragging { cursor: grabbing; }
+#scene.is-shoot-mode { cursor: crosshair; }
 
 .stage-hud {
   position: absolute;
@@ -437,6 +454,14 @@ h1 {
 .btn-icon { width: 35px; padding: 0; }
 
 .btn:disabled { opacity: 0.36; cursor: not-allowed; }
+
+#shoot-button[aria-pressed="true"] {
+  border-color: var(--series-2);
+  background: color-mix(in srgb, var(--series-2) 14%, var(--panel));
+  color: var(--ink);
+}
+
+#shoot-button[aria-pressed="true"] svg { color: var(--series-2); }
 
 .btn.is-playing .icon-play { display: none; }
 .btn:not(.is-playing) .icon-pause { display: none; }
@@ -814,7 +839,71 @@ input[type="range"]::-moz-range-thumb {
 
 .panel-actions .btn { flex: 1 1 auto; min-height: 32px; font-size: 11px; padding: 0 9px; }
 
+.world-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.planet-select {
+  flex: 0 1 190px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--panel-2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.planet-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 .display-panel { padding-bottom: 13px; }
+
+.sphere-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.sphere-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.sphere-meta b {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-small { min-height: 28px; padding: 0 9px; font-size: 10.5px; }
+
+.tools-note {
+  margin: 8px 0 0;
+  color: var(--faint);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  line-height: 1.5;
+}
 
 .display-head { margin-bottom: 9px; }
 
@@ -1332,7 +1421,7 @@ input[type="range"]::-moz-range-thumb {
       <div class="brand-copy">
         <p class="eyebrow">Mechanics lab</p>
         <h1>Pendulum Chain Lab</h1>
-        <p class="brand-sub">A planar N-link pendulum for comparing energy, momentum, and angular momentum link by link.</p>
+        <p class="brand-sub">A planar N-link pendulum for comparing energy, momentum, and angular momentum. Pose the chain or fire steel spheres at it.</p>
       </div>
     </div>
     <div class="head-actions">
@@ -1348,14 +1437,15 @@ input[type="range"]::-moz-range-thumb {
     <section class="stage-column" aria-label="Pendulum simulation">
       <div class="stage-shell">
         <div class="stage" id="stage">
-          <canvas id="scene" role="img" aria-label="Animation of a three-link planar pendulum."></canvas>
+          <canvas id="scene" role="img" aria-label="Animation of a three-link planar pendulum. Drag links to pose them, or use Shoot mode to fire steel spheres."></canvas>
           <div class="stage-hud">
             <div class="hud-cluster">
               <span class="hud-chip" id="state-chip"><i class="state-dot"></i><span id="state-label">running</span></span>
               <span class="hud-chip">t <strong id="sim-time">0.00 s</strong></span>
+              <span class="hud-chip" id="tool-chip">tool <strong id="tool-label">pose</strong></span>
             </div>
             <div class="hud-cluster">
-              <span class="hud-chip" id="gravity-chip">g <strong>9.81</strong> m/s²</span>
+              <span class="hud-chip" id="gravity-chip">g <strong id="gravity-value">9.81</strong> m/s²</span>
             </div>
           </div>
 
@@ -1368,6 +1458,10 @@ input[type="range"]::-moz-range-thumb {
               </button>
               <button class="btn btn-ghost btn-icon" id="reset-button" type="button" aria-label="Reset simulation" title="Reset simulation (R)">
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.3 7.2A5.4 5.4 0 1 1 11.4 3"/><path d="M13.5 2.6v4.7H8.8"/></svg>
+              </button>
+              <button class="btn btn-ghost" id="shoot-button" type="button" aria-pressed="false" title="Turn on Shoot mode to fire steel spheres">
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="4.4"/><path d="M8 1.2v3.2M8 11.6v3.2M1.2 8h3.2M11.6 8h3.2"/><circle cx="8" cy="8" r="1" fill="currentColor" stroke="none"/></svg>
+                <span>Shoot</span>
               </button>
             </div>
             <div class="speed-control">
@@ -1395,7 +1489,7 @@ input[type="range"]::-moz-range-thumb {
       </div>
 
       <div class="stage-foot">
-        <span>Parameters and start angles restart the chain from rest.</span>
+        <span id="stage-hint">Drag any link to pose it. Dragging pauses the chain.</span>
         <span class="key-hint">Space to pause · R to reset</span>
       </div>
     </section>
@@ -1452,6 +1546,20 @@ input[type="range"]::-moz-range-thumb {
             <button class="btn btn-ghost" id="random-pose" type="button">Random start pose</button>
             <button class="btn btn-ghost" id="reset-pose" type="button">Reset pose</button>
           </div>
+
+          <div class="world-control">
+            <label class="field-label" for="planet-select">World gravity</label>
+            <select class="planet-select" id="planet-select" aria-label="Choose world gravity">
+              <option value="9.81" selected>Earth · 9.81 m/s²</option>
+              <option value="1.62">Moon · 1.62 m/s²</option>
+              <option value="3.71">Mars · 3.71 m/s²</option>
+              <option value="3.70">Mercury · 3.70 m/s²</option>
+              <option value="8.87">Venus · 8.87 m/s²</option>
+              <option value="10.44">Saturn · 10.44 m/s²</option>
+              <option value="11.15">Neptune · 11.15 m/s²</option>
+              <option value="24.79">Jupiter · 24.79 m/s²</option>
+            </select>
+          </div>
         </div>
       </section>
 
@@ -1475,14 +1583,22 @@ input[type="range"]::-moz-range-thumb {
           </label>
         </div>
 
+        <div class="sphere-tools">
+          <span class="sphere-meta">Steel spheres <b id="sphere-count">0</b> in play</span>
+          <button class="btn btn-ghost btn-small" id="clear-spheres" type="button" disabled>Clear</button>
+        </div>
+        <p class="tools-note">Drag links on the stage to pose them. Shoot mode fires 0.8 kg spheres. Turn off Shoot to pose again.</p>
+
         <details class="notes">
           <summary>Model notes</summary>
           <div class="notes-body">
             <p><b>Links.</b> Each link is a rigid body in the plane. Its mass is represented by two end masses that reproduce the chosen total mass and COM fraction, so <code>I_cm = m c(1 − c)L²</code>.</p>
-            <p><b>Coordinates.</b> The fixed pivot is frictionless. Angles are measured from the downward vertical, positive counterclockwise. Gravity is 9.81 m/s². Links are ideal rigid bodies; collisions between links are not modeled.</p>
-            <p><b>Energy.</b> Potential energy is measured from each link's lowest reachable COM, so every link's energy is nonnegative. The system total differs from absolute mechanical energy by a constant.</p>
-            <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity exerts a net torque about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Energy is the conserved total.</p>
-            <p><b>Integration.</b> Classical Lagrangian equations, integrated with fixed-step RK4 at 1/960 s.</p>
+            <p><b>Coordinates.</b> The fixed pivot is frictionless. Angles are measured from the downward vertical, positive counterclockwise. Gravity is selected by the world preset. Links are ideal rigid bodies; collisions between links are not modeled.</p>
+            <p><b>Energy.</b> Link potential energy is measured from each link's lowest reachable COM, so every link's energy is nonnegative. System energy includes launched spheres. Launching or clearing spheres resets the ΔE baseline because those are external actions.</p>
+            <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity exerts a net torque about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Energy is the conserved total for ideal elastic impacts.</p>
+            <p><b>Projectiles.</b> Shoot mode launches 0.8 kg steel spheres of radius 0.08 m. Sphere impacts use a generalized impulse on the full chain mass matrix and are ideally elastic. Spheres also collide elastically with one another. Links do not collide with one another.</p>
+            <p><b>World.</b> Changing world updates g immediately without restarting the pose. The energy baseline resets because gravitational potential changes.</p>
+            <p><b>Integration.</b> Classical Lagrangian equations, integrated with fixed-step RK4 at 1/960 s. Projectiles use the same time step.</p>
           </div>
         </details>
       </section>
@@ -1495,7 +1611,7 @@ input[type="range"]::-moz-range-thumb {
         <p class="eyebrow">Live by link</p>
         <h2 id="telemetry-title">Energy, momentum, angular momentum</h2>
       </div>
-      <p class="section-copy">Each panel scales its bars to the largest link in that quantity. Values update while the chain moves.</p>
+      <p class="section-copy">System totals include any launched spheres; the three panels below show the chain links only. Each panel scales its bars to the largest link in that quantity.</p>
     </div>
 
     <div class="conservation-row">
@@ -1505,7 +1621,7 @@ input[type="range"]::-moz-range-thumb {
           <span class="cons-status is-good"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.2 4.8 9 10 3"/></svg>conserved</span>
         </div>
         <div class="cons-value"><b id="stat-energy">0.00</b><span>J</span></div>
-        <p class="cons-sub" id="stat-energy-sub">ΔE +0.0000 J since release</p>
+        <p class="cons-sub" id="stat-energy-sub">ΔE +0.0000 J · links only</p>
       </article>
 
       <article class="cons-card">
@@ -1569,7 +1685,7 @@ input[type="range"]::-moz-range-thumb {
   </section>
 
   <footer class="site-foot">
-    <p>Planar rigid-link model · g = 9.81 m/s² · fixed-step RK4 at 960 Hz</p>
+    <p>Planar rigid-link model · <span id="foot-gravity">g = 9.81 m/s²</span> · fixed-step RK4 at 960 Hz</p>
     <p>Built for a mechanics demonstration. Adjust a parameter and the chain restarts from its start pose.</p>
   </footer>
 </div>
@@ -1579,7 +1695,29 @@ input[type="range"]::-moz-range-thumb {
   "use strict";
 
   const MAX_LINKS = 6;
-  const GRAVITY = 9.81;
+  const PLANETS = [
+    { name: "Earth", g: 9.81 },
+    { name: "Moon", g: 1.62 },
+    { name: "Mars", g: 3.71 },
+    { name: "Mercury", g: 3.70 },
+    { name: "Venus", g: 8.87 },
+    { name: "Saturn", g: 10.44 },
+    { name: "Neptune", g: 11.15 },
+    { name: "Jupiter", g: 24.79 }
+  ];
+  let gravity = 9.81;
+
+  const SPHERE_MASS = 0.8;
+  const SPHERE_RADIUS = 0.08;
+  const LINK_RADIUS = 0.024;
+  const RESTITUTION = 1;
+  const MAX_SPHERES = 12;
+  const MIN_SHOT_SPEED = 2.5;
+  const MAX_SHOT_SPEED = 14;
+  const SHOT_SPEED_PER_METER = 4.5;
+  const MIN_AIM_PIXELS = 7;
+  const LINK_HIT_PX = 14;
+  const LINK_HIT_TOUCH_PX = 22;
   const DT = 1 / 960;
   const TAU = Math.PI * 2;
   const MINUS = "\u2212";
@@ -1645,7 +1783,16 @@ input[type="range"]::-moz-range-thumb {
     angularList: document.getElementById("angular-list"),
     themeToggle: document.getElementById("theme-toggle"),
     themeIcon: document.getElementById("theme-icon"),
-    gravityChip: document.getElementById("gravity-chip")
+    gravityChip: document.getElementById("gravity-chip"),
+    gravityValue: document.getElementById("gravity-value"),
+    footGravity: document.getElementById("foot-gravity"),
+    planetSelect: document.getElementById("planet-select"),
+    shootButton: document.getElementById("shoot-button"),
+    toolChip: document.getElementById("tool-chip"),
+    toolLabel: document.getElementById("tool-label"),
+    stageHint: document.getElementById("stage-hint"),
+    sphereCount: document.getElementById("sphere-count"),
+    clearSpheres: document.getElementById("clear-spheres")
   };
 
   const ctx = dom.canvas.getContext("2d");
@@ -1678,6 +1825,14 @@ input[type="range"]::-moz-range-thumb {
   let linkRowRefs = [];
   let palette = null;
   let reduceMotion = false;
+  let projectiles = [];
+  let impactEffects = [];
+  let nextSphereId = 1;
+  let shootMode = false;
+  let aim = null;
+  let dragState = null;
+  let hoveredLink = -1;
+  let view = null;
 
   try {
     reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1765,24 +1920,32 @@ input[type="range"]::-moz-range-thumb {
     }
   }
 
-  function accelerations(theta, omega) {
+  function buildMassMatrix(theta) {
     const n = derived.n;
     const matrix = new Float64Array(n * n);
-    const rhs = new Float64Array(n);
-
     for (let j = 0; j < n; j++) {
       const tj = theta[j];
       for (let k = 0; k < n; k++) {
         const massTerm = derived.A[j][k] * Math.cos(tj - theta[k]);
         matrix[j * n + k] = massTerm + (j === k ? derived.I[j] : 0);
       }
+    }
+    return matrix;
+  }
 
+  function accelerations(theta, omega) {
+    const n = derived.n;
+    const matrix = buildMassMatrix(theta);
+    const rhs = new Float64Array(n);
+
+    for (let j = 0; j < n; j++) {
+      const tj = theta[j];
       let coriolis = 0;
       for (let k = 0; k < n; k++) {
         if (k === j) continue;
         coriolis += derived.A[j][k] * Math.sin(tj - theta[k]) * omega[k] * omega[k];
       }
-      rhs[j] = -GRAVITY * derived.beta[j] * Math.sin(tj) - coriolis;
+      rhs[j] = -gravity * derived.beta[j] * Math.sin(tj) - coriolis;
     }
 
     return solveLinear(matrix, rhs, n);
@@ -1908,7 +2071,7 @@ input[type="range"]::-moz-range-thumb {
       const keTrans = 0.5 * mass * (vx * vx + vy * vy);
       const keRot = 0.5 * inertia * angularVelocity * angularVelocity;
       const ke = keTrans + keRot;
-      const pe = mass * GRAVITY * (dropSum + comDistance * (1 - cos));
+      const pe = mass * gravity * (dropSum + comDistance * (1 - cos));
       const totalEnergy = ke + pe;
       const spin = inertia * angularVelocity;
       const angularMomentum = cx * py - cy * px + spin;
@@ -1942,19 +2105,48 @@ input[type="range"]::-moz-range-thumb {
 
   function systemSnapshot() {
     const rows = computeLinkData();
-    let energy = 0;
+    let chainEnergy = 0;
+    let sphereEnergy = 0;
     let h = 0;
     let px = 0;
     let py = 0;
     let gravityTorque = 0;
     for (let i = 0; i < rows.length; i++) {
-      energy += rows[i].energy;
+      chainEnergy += rows[i].energy;
       h += rows[i].H;
       px += rows[i].px;
       py += rows[i].py;
-      gravityTorque -= GRAVITY * rows[i].m * rows[i].cx;
+      gravityTorque -= gravity * rows[i].m * rows[i].cx;
     }
-    return { rows, energy, h, px, py, pMag: Math.hypot(px, py), gravityTorque };
+    for (let i = 0; i < projectiles.length; i++) {
+      const sphere = projectiles[i];
+      const spherePx = sphere.m * sphere.vx;
+      const spherePy = sphere.m * sphere.vy;
+      sphereEnergy += 0.5 * sphere.m * (sphere.vx * sphere.vx + sphere.vy * sphere.vy) + sphere.m * gravity * sphere.y;
+      h += sphere.x * spherePy - sphere.y * spherePx;
+      px += spherePx;
+      py += spherePy;
+      gravityTorque -= gravity * sphere.m * sphere.x;
+    }
+    return {
+      rows,
+      chainEnergy,
+      sphereEnergy,
+      energy: chainEnergy + sphereEnergy,
+      h,
+      px,
+      py,
+      pMag: Math.hypot(px, py),
+      gravityTorque
+    };
+  }
+
+  function captureBaseline() {
+    const snapshot = systemSnapshot();
+    energy0 = snapshot.energy;
+    h0 = snapshot.h;
+    p0x = snapshot.px;
+    p0y = snapshot.py;
   }
 
   function resetSimulation() {
@@ -1969,13 +2161,17 @@ input[type="range"]::-moz-range-thumb {
     accumulator = 0;
     trail = [];
     lastTrailPoint = null;
-    const snapshot = systemSnapshot();
-    energy0 = snapshot.energy;
-    h0 = snapshot.h;
-    p0x = snapshot.px;
-    p0y = snapshot.py;
+    projectiles = [];
+    impactEffects = [];
+    aim = null;
+    dragState = null;
+    hoveredLink = -1;
+    updateSphereUI();
+    updateCanvasCursor();
+    captureBaseline();
     dom.simTime.textContent = "0.00 s";
     updateTelemetry(true);
+    drawScene();
   }
 
   function setPlaying(next) {
@@ -1983,6 +2179,20 @@ input[type="range"]::-moz-range-thumb {
     accumulator = 0;
     lastFrame = performance.now();
     updatePlaybackUI();
+    drawScene();
+  }
+
+  function updateGravityUI() {
+    dom.gravityValue.textContent = gravity.toFixed(2);
+    dom.footGravity.textContent = `g = ${gravity.toFixed(2)} m/s²`;
+    dom.gravityChip.title = `${PLANETS.find((planet) => Math.abs(planet.g - gravity) < 0.005)?.name || "Custom"} gravity`;
+  }
+
+  function setGravity(nextGravity, resetBaseline = true) {
+    gravity = clamp(nextGravity, 0.5, 30);
+    updateGravityUI();
+    if (resetBaseline) captureBaseline();
+    updateTelemetry(true);
     drawScene();
   }
 
@@ -1996,6 +2206,436 @@ input[type="range"]::-moz-range-thumb {
   function speedChanged() {
     speed = parseFloat(dom.speedRange.value);
     dom.speedValue.textContent = speed.toFixed(2) + "×";
+  }
+
+  function updateSphereUI() {
+    dom.sphereCount.textContent = String(projectiles.length);
+    dom.clearSpheres.disabled = projectiles.length === 0;
+  }
+
+  function updateCanvasCursor() {
+    const dragging = !!(dragState && dragState.active);
+    dom.canvas.classList.toggle("is-shoot-mode", shootMode);
+    dom.canvas.classList.toggle("is-dragging", dragging);
+    dom.canvas.classList.toggle("is-link-hover", !shootMode && !dragState && hoveredLink >= 0);
+  }
+
+  function updateShootUI() {
+    dom.shootButton.setAttribute("aria-pressed", shootMode ? "true" : "false");
+    dom.shootButton.title = shootMode ? "Turn off Shoot mode to pose links" : "Turn on Shoot mode to fire steel spheres";
+    dom.toolLabel.textContent = shootMode ? "shoot" : "pose";
+    dom.stageHint.textContent = shootMode
+      ? "Drag from a launch point to aim. Release to fire a steel sphere."
+      : "Drag any link to pose it. Dragging pauses the chain.";
+    updateCanvasCursor();
+  }
+
+  function setShootMode(next) {
+    shootMode = next;
+    if (shootMode) {
+      dragState = null;
+      hoveredLink = -1;
+    } else {
+      aim = null;
+    }
+    updateShootUI();
+    drawScene();
+  }
+
+  function computeView() {
+    const rect = dom.canvas.getBoundingClientRect();
+    const width = Math.max(1, rect.width);
+    const height = Math.max(1, rect.height);
+    const totalLength = Math.max(derived ? derived.totalLength : 1, 0.001);
+    const scale = Math.min(width * 0.455, height * 0.43) / totalLength;
+    return {
+      rect,
+      width,
+      height,
+      pivotX: width * 0.5,
+      pivotY: height * 0.46,
+      scale
+    };
+  }
+
+  function pointerToWorld(event) {
+    const currentView = view || computeView();
+    const localX = event.clientX - currentView.rect.left;
+    const localY = event.clientY - currentView.rect.top;
+    return {
+      x: (localX - currentView.pivotX) / currentView.scale,
+      y: -(localY - currentView.pivotY) / currentView.scale
+    };
+  }
+
+  function distanceToSegment(px, py, ax, ay, bx, by) {
+    const dx = bx - ax;
+    const dy = by - ay;
+    const lengthSquared = dx * dx + dy * dy;
+    if (lengthSquared < 1e-12) return { distance: Math.hypot(px - ax, py - ay), t: 0 };
+    const t = clamp(((px - ax) * dx + (py - ay) * dy) / lengthSquared, 0, 1);
+    return {
+      distance: Math.hypot(px - (ax + t * dx), py - (ay + t * dy)),
+      t
+    };
+  }
+
+  function findLinkAt(clientX, clientY, tolerance) {
+    if (!derived) return -1;
+    const currentView = view || computeView();
+    const localX = clientX - currentView.rect.left;
+    const localY = clientY - currentView.rect.top;
+    const rows = computeLinkData();
+    let bestIndex = -1;
+    let bestDistance = tolerance;
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const ax = currentView.pivotX + row.x0 * currentView.scale;
+      const ay = currentView.pivotY - row.y0 * currentView.scale;
+      const bx = currentView.pivotX + row.x1 * currentView.scale;
+      const by = currentView.pivotY - row.y1 * currentView.scale;
+      const hit = distanceToSegment(localX, localY, ax, ay, bx, by);
+      if (hit.distance < bestDistance) {
+        bestDistance = hit.distance;
+        bestIndex = i;
+      }
+    }
+    return bestIndex;
+  }
+
+  function proximalPosition(index) {
+    let x = 0;
+    let y = 0;
+    for (let j = 0; j < index; j++) {
+      x += derived.L[j] * Math.sin(state[j]);
+      y -= derived.L[j] * Math.cos(state[j]);
+    }
+    return { x, y };
+  }
+
+  function freezeCurrentPose() {
+    setPlaying(false);
+    const n = count;
+    for (let i = 0; i < n; i++) {
+      links[i].theta0 = state[i];
+      state[n + i] = 0;
+    }
+    simTime = 0;
+    accumulator = 0;
+    trail = [];
+    lastTrailPoint = null;
+    dom.simTime.textContent = "0.00 s";
+    captureBaseline();
+    updateLinkList();
+    syncEditor();
+    updateTelemetry(true);
+    drawScene();
+  }
+
+  function handlePointerDown(event) {
+    if (event.button !== undefined && event.button !== 0) return;
+    if (!derived) return;
+    event.preventDefault();
+
+    if (shootMode) {
+      const start = pointerToWorld(event);
+      aim = {
+        pointerId: event.pointerId,
+        startX: start.x,
+        startY: start.y,
+        currentX: start.x,
+        currentY: start.y,
+        startClientX: event.clientX,
+        startClientY: event.clientY,
+        currentClientX: event.clientX,
+        currentClientY: event.clientY
+      };
+      drawScene();
+      return;
+    }
+
+    const tolerance = event.pointerType === "touch" ? LINK_HIT_TOUCH_PX : LINK_HIT_PX;
+    const index = findLinkAt(event.clientX, event.clientY, tolerance);
+    if (index < 0) return;
+    selected = index;
+    updateLinkList();
+    syncEditor();
+    dragState = {
+      pointerId: event.pointerId,
+      index,
+      startClientX: event.clientX,
+      startClientY: event.clientY,
+      active: false
+    };
+    hoveredLink = index;
+    updateCanvasCursor();
+    drawScene();
+  }
+
+  function handlePointerMove(event) {
+    if (aim && event.pointerId === aim.pointerId) {
+      aim.currentClientX = event.clientX;
+      aim.currentClientY = event.clientY;
+      const current = pointerToWorld(event);
+      aim.currentX = current.x;
+      aim.currentY = current.y;
+      event.preventDefault();
+      drawScene();
+      return;
+    }
+
+    if (dragState && event.pointerId === dragState.pointerId) {
+      const travel = Math.hypot(event.clientX - dragState.startClientX, event.clientY - dragState.startClientY);
+      if (!dragState.active && travel > 3) {
+        dragState.active = true;
+        freezeCurrentPose();
+        updateCanvasCursor();
+      }
+      if (!dragState.active) return;
+      const joint = proximalPosition(dragState.index);
+      const pointer = pointerToWorld(event);
+      const dx = pointer.x - joint.x;
+      const dy = pointer.y - joint.y;
+      const angle = Math.atan2(dx, -dy);
+      state[dragState.index] = angle;
+      for (let i = 0; i < count; i++) state[count + i] = 0;
+      links[dragState.index].theta0 = angle;
+      simTime = 0;
+      dom.simTime.textContent = "0.00 s";
+      dom.angleRange.value = String(Math.round(angle * 180 / Math.PI));
+      updateEditorOutputs();
+      updateLinkList();
+      captureBaseline();
+      updateTelemetry(true);
+      event.preventDefault();
+      drawScene();
+      return;
+    }
+
+    if (event.target === dom.canvas) {
+      if (shootMode) {
+        if (hoveredLink !== -1) {
+          hoveredLink = -1;
+          updateCanvasCursor();
+          drawScene();
+        }
+        return;
+      }
+      const tolerance = event.pointerType === "touch" ? LINK_HIT_TOUCH_PX : LINK_HIT_PX;
+      const index = findLinkAt(event.clientX, event.clientY, tolerance);
+      if (index !== hoveredLink) {
+        hoveredLink = index;
+        updateCanvasCursor();
+        drawScene();
+      }
+    }
+  }
+
+  function finishAim() {
+    if (!aim) return;
+    const screenDistance = Math.hypot(aim.currentClientX - aim.startClientX, aim.currentClientY - aim.startClientY);
+    if (screenDistance >= MIN_AIM_PIXELS) {
+      fireSphere(aim);
+    }
+    aim = null;
+    drawScene();
+  }
+
+  function handlePointerUp(event) {
+    if (aim && event.pointerId === aim.pointerId) {
+      finishAim();
+      return;
+    }
+    if (dragState && event.pointerId === dragState.pointerId) {
+      if (dragState.active) {
+        captureBaseline();
+        updateTelemetry(true);
+      }
+      dragState = null;
+      updateCanvasCursor();
+      drawScene();
+    }
+  }
+
+  function handlePointerCancel(event) {
+    if (aim && event.pointerId === aim.pointerId) {
+      aim = null;
+      drawScene();
+      return;
+    }
+    if (dragState && event.pointerId === dragState.pointerId) {
+      dragState = null;
+      updateCanvasCursor();
+      drawScene();
+    }
+  }
+
+  function fireSphere(fromAim) {
+    const dx = fromAim.currentX - fromAim.startX;
+    const dy = fromAim.currentY - fromAim.startY;
+    const distance = Math.hypot(dx, dy);
+    if (distance < 1e-6) return false;
+    const speed = clamp(distance * SHOT_SPEED_PER_METER, MIN_SHOT_SPEED, MAX_SHOT_SPEED);
+    if (projectiles.length >= MAX_SPHERES) projectiles.shift();
+    projectiles.push({
+      id: nextSphereId++,
+      x: fromAim.startX,
+      y: fromAim.startY,
+      vx: (dx / distance) * speed,
+      vy: (dy / distance) * speed,
+      m: SPHERE_MASS,
+      r: SPHERE_RADIUS
+    });
+    updateSphereUI();
+    captureBaseline();
+    updateTelemetry(true);
+    if (!playing) {
+      setPlaying(true);
+    } else {
+      drawScene();
+    }
+    return true;
+  }
+
+  function resolveSphereLinkCollision(sphere) {
+    const rows = computeLinkData();
+    const combinedRadius = sphere.r + LINK_RADIUS;
+    let best = null;
+
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const dx = row.x1 - row.x0;
+      const dy = row.y1 - row.y0;
+      const lengthSquared = dx * dx + dy * dy;
+      let t = 0;
+      if (lengthSquared > 1e-12) {
+        t = clamp(((sphere.x - row.x0) * dx + (sphere.y - row.y0) * dy) / lengthSquared, 0, 1);
+      }
+      const px = row.x0 + t * dx;
+      const py = row.y0 + t * dy;
+      const distance = Math.hypot(sphere.x - px, sphere.y - py);
+      if (distance <= combinedRadius + 1e-5) {
+        const penetration = combinedRadius - distance;
+        if (!best || penetration > best.penetration) {
+          best = { row, i, px, py, distance, penetration, dx, dy, t, lengthSquared };
+        }
+      }
+    }
+
+    if (!best) return false;
+
+    let nx = sphere.x - best.px;
+    let ny = sphere.y - best.py;
+    if (best.distance > 1e-9) {
+      nx /= best.distance;
+      ny /= best.distance;
+    } else {
+      const segLength = Math.sqrt(best.lengthSquared) || 1;
+      nx = -best.dy / segLength;
+      ny = best.dx / segLength;
+      if (nx * sphere.vx + ny * sphere.vy > 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+    }
+
+    const jointCount = derived.n;
+    const theta = state.subarray(0, jointCount);
+    const omega = state.subarray(jointCount, jointCount * 2);
+    const contactS = best.t * best.row.L;
+    const Jvec = new Float64Array(jointCount);
+    let vcx = 0;
+    let vcy = 0;
+
+    for (let j = 0; j <= best.i; j++) {
+      const distance = j < best.i ? derived.L[j] : contactS;
+      const ex = Math.cos(theta[j]);
+      const ey = Math.sin(theta[j]);
+      vcx += distance * ex * omega[j];
+      vcy += distance * ey * omega[j];
+      Jvec[j] = distance * (ex * nx + ey * ny);
+    }
+
+    const relative = (sphere.vx - vcx) * nx + (sphere.vy - vcy) * ny;
+    if (relative >= 0) return false;
+
+    const matrix = buildMassMatrix(theta);
+    const response = solveLinear(matrix, Jvec, jointCount);
+    let effectiveInverseMass = 1 / sphere.m;
+    for (let j = 0; j < jointCount; j++) effectiveInverseMass += Jvec[j] * response[j];
+    if (!(effectiveInverseMass > 0)) return false;
+
+    const impulse = -(1 + RESTITUTION) * relative / effectiveInverseMass;
+    if (!Number.isFinite(impulse) || impulse <= 0) return false;
+
+    sphere.vx += (impulse / sphere.m) * nx;
+    sphere.vy += (impulse / sphere.m) * ny;
+    for (let j = 0; j < jointCount; j++) {
+      state[jointCount + j] -= impulse * response[j];
+    }
+
+    sphere.x = best.px + nx * (combinedRadius + 0.0006);
+    sphere.y = best.py + ny * (combinedRadius + 0.0006);
+
+    if (impulse > 0.01 && impactEffects.length < 36) {
+      impactEffects.push({ x: best.px, y: best.py, age: 0, maxAge: 0.3 });
+    }
+    return true;
+  }
+
+  function resolveSpherePair(a, b) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const distance = Math.hypot(dx, dy);
+    const minimum = a.r + b.r;
+    if (distance >= minimum || distance < 1e-9) return;
+    const nx = dx / distance;
+    const ny = dy / distance;
+    const relative = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (relative < 0) {
+      const impulse = -(1 + RESTITUTION) * relative / (1 / a.m + 1 / b.m);
+      a.vx -= (impulse / a.m) * nx;
+      a.vy -= (impulse / a.m) * ny;
+      b.vx += (impulse / b.m) * nx;
+      b.vy += (impulse / b.m) * ny;
+    }
+    const overlap = minimum - distance;
+    a.x -= nx * overlap * 0.5;
+    a.y -= ny * overlap * 0.5;
+    b.x += nx * overlap * 0.5;
+    b.y += ny * overlap * 0.5;
+  }
+
+  function stepProjectiles(dt) {
+    if (!projectiles.length && !impactEffects.length) return;
+    for (let i = 0; i < projectiles.length; i++) {
+      const sphere = projectiles[i];
+      sphere.x += sphere.vx * dt;
+      sphere.y += sphere.vy * dt - 0.5 * gravity * dt * dt;
+      sphere.vy -= gravity * dt;
+      for (let pass = 0; pass < 2; pass++) {
+        if (!resolveSphereLinkCollision(sphere)) break;
+      }
+    }
+    for (let i = 0; i < projectiles.length; i++) {
+      for (let j = i + 1; j < projectiles.length; j++) {
+        resolveSpherePair(projectiles[i], projectiles[j]);
+      }
+    }
+    for (let i = 0; i < impactEffects.length; i++) {
+      impactEffects[i].age += dt;
+    }
+    impactEffects = impactEffects.filter((effect) => effect.age < effect.maxAge);
+  }
+
+  function clearSpheres() {
+    projectiles = [];
+    impactEffects = [];
+    aim = null;
+    updateSphereUI();
+    captureBaseline();
+    updateTelemetry(true);
+    drawScene();
   }
 
   function createMetricRow(index, signed) {
@@ -2145,7 +2785,7 @@ input[type="range"]::-moz-range-thumb {
     updateEditorOutputs();
     dom.canvas.setAttribute(
       "aria-label",
-      `Animation of a ${count}-link planar pendulum. Live values for energy, momentum, and angular momentum are listed below.`
+      `Animation of a ${count}-link planar pendulum. Drag links to pose them. Use Shoot mode to fire steel spheres. Live values for energy, momentum, and angular momentum are listed below.`
     );
     drawScene();
   }
@@ -2200,7 +2840,9 @@ input[type="range"]::-moz-range-thumb {
     dom.liveP.textContent = fmt(pMag, 2);
 
     dom.statEnergy.textContent = fmt(eTotal, 2);
-    dom.statEnergySub.textContent = `ΔE ${fmtSigned(eTotal - energy0, 4)} J since release`;
+    dom.statEnergySub.textContent = projectiles.length > 0
+      ? `ΔE ${fmtSigned(eTotal - energy0, 4)} J · spheres ${fmt(snapshot.sphereEnergy, 2)} J`
+      : `ΔE ${fmtSigned(eTotal - energy0, 4)} J · links only`;
     dom.statH.textContent = fmt(hTotal, 2);
     dom.statHSub.textContent = `ΔH ${fmtSigned(hTotal - h0, 4)} · τg ${fmtSigned(snapshot.gravityTorque, 2)} N·m`;
     dom.statP.textContent = fmt(pMag, 2);
@@ -2277,7 +2919,11 @@ input[type="range"]::-moz-range-thumb {
       muted: styles.getPropertyValue("--stage-muted").trim(),
       surface: styles.getPropertyValue("--stage-surface").trim(),
       shadow: styles.getPropertyValue("--stage-shadow").trim(),
-      glow: styles.getPropertyValue("--stage-glow").trim()
+      glow: styles.getPropertyValue("--stage-glow").trim(),
+      sphereHi: styles.getPropertyValue("--sphere-hi").trim() || "#ffffff",
+      sphereMid: styles.getPropertyValue("--sphere-mid").trim() || "#c7d2dc",
+      sphereLo: styles.getPropertyValue("--sphere-lo").trim() || "#75828f",
+      sphereEdge: styles.getPropertyValue("--sphere-edge").trim() || "#4d5965"
     };
   }
 
@@ -2307,6 +2953,7 @@ input[type="range"]::-moz-range-thumb {
     const scale = Math.min(width * 0.455, height * 0.43) / totalLength;
     const pivotX = width * 0.5;
     const pivotY = height * 0.46;
+    view = { rect: dom.canvas.getBoundingClientRect(), width, height, pivotX, pivotY, scale };
 
     const glowRadius = Math.max(width, height) * 0.58;
     const glow = ctx.createRadialGradient(pivotX, pivotY, 0, pivotX, pivotY, glowRadius);
@@ -2324,6 +2971,9 @@ input[type="range"]::-moz-range-thumb {
     if (vectorsOn) drawMomentumVectors(rows, pivotX, pivotY, scale);
     drawLinks(rows, pivotX, pivotY, scale);
     drawPivot(pivotX, pivotY);
+    drawProjectiles(pivotX, pivotY, scale);
+    drawImpactEffects(pivotX, pivotY, scale);
+    drawAim(pivotX, pivotY, scale);
   }
 
   function drawGrid(pivotX, pivotY, scale, width, height) {
@@ -2435,6 +3085,17 @@ input[type="range"]::-moz-range-thumb {
       const color = palette.series[i];
       const width = clamp(5 + 4 * Math.sqrt(row.m / 4), 5.5, 10);
 
+      if (i === hoveredLink && i !== selected && !shootMode && !dragState) {
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = 0.09;
+        ctx.lineWidth = width + 9;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
       if (i === selected) {
         ctx.strokeStyle = color;
         ctx.globalAlpha = 0.16;
@@ -2525,6 +3186,114 @@ input[type="range"]::-moz-range-thumb {
     ctx.restore();
   }
 
+  function drawMetalSphere(x, y, radius, alpha = 1) {
+    if (radius < 1) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    const gradient = ctx.createRadialGradient(x - radius * 0.34, y - radius * 0.42, radius * 0.08, x, y, radius * 1.08);
+    gradient.addColorStop(0, palette.sphereHi);
+    gradient.addColorStop(0.36, palette.sphereMid);
+    gradient.addColorStop(1, palette.sphereLo);
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = alpha * 0.72;
+    ctx.strokeStyle = palette.sphereEdge;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.globalAlpha = alpha * 0.86;
+    ctx.fillStyle = palette.sphereHi;
+    ctx.beginPath();
+    ctx.arc(x - radius * 0.32, y - radius * 0.4, Math.max(0.8, radius * 0.18), 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawProjectiles(pivotX, pivotY, scale) {
+    if (!projectiles.length) return;
+    for (let i = 0; i < projectiles.length; i++) {
+      const sphere = projectiles[i];
+      const x = pivotX + sphere.x * scale;
+      const y = pivotY - sphere.y * scale;
+      if (x < -40 || x > view.width + 40 || y < -40 || y > view.height + 40) continue;
+      drawMetalSphere(x, y, Math.max(3.6, sphere.r * scale), 1);
+    }
+  }
+
+  function drawImpactEffects(pivotX, pivotY, scale) {
+    if (!impactEffects.length) return;
+    ctx.save();
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < impactEffects.length; i++) {
+      const effect = impactEffects[i];
+      const progress = clamp(effect.age / effect.maxAge, 0, 1);
+      const radius = 4 + progress * 19;
+      ctx.globalAlpha = (1 - progress) * 0.75;
+      ctx.strokeStyle = palette.series[1];
+      ctx.beginPath();
+      ctx.arc(pivotX + effect.x * scale, pivotY - effect.y * scale, radius, 0, TAU);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawAim(pivotX, pivotY, scale) {
+    if (!shootMode || !aim) return;
+    const startX = pivotX + aim.startX * scale;
+    const startY = pivotY - aim.startY * scale;
+    const endX = pivotX + aim.currentX * scale;
+    const endY = pivotY - aim.currentY * scale;
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const length = Math.hypot(dx, dy);
+    if (length < 1) {
+      drawMetalSphere(startX, startY, Math.max(3.6, SPHERE_RADIUS * scale), 0.52);
+      return;
+    }
+
+    ctx.save();
+    ctx.strokeStyle = palette.ink;
+    ctx.globalAlpha = 0.58;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const ux = dx / length;
+    const uy = dy / length;
+    const head = 5.5;
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = palette.ink;
+    ctx.beginPath();
+    ctx.moveTo(endX, endY);
+    ctx.lineTo(endX - ux * head - uy * head * 0.58, endY - uy * head + ux * head * 0.58);
+    ctx.lineTo(endX - ux * head + uy * head * 0.58, endY - uy * head - ux * head * 0.58);
+    ctx.closePath();
+    ctx.fill();
+
+    drawMetalSphere(startX, startY, Math.max(3.6, SPHERE_RADIUS * scale), 0.52);
+
+    const worldDistance = Math.hypot(aim.currentX - aim.startX, aim.currentY - aim.startY);
+    const speed = clamp(worldDistance * SHOT_SPEED_PER_METER, MIN_SHOT_SPEED, MAX_SHOT_SPEED);
+    const label = `${speed.toFixed(1)} m/s`;
+    const labelX = clamp(endX + 10, 40, view.width - 40);
+    const labelY = clamp(endY - 12, 18, view.height - 18);
+    ctx.font = '500 10px "IBM Plex Mono", monospace';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = palette.stage;
+    ctx.strokeText(label, labelX, labelY);
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = palette.ink;
+    ctx.fillText(label, labelX, labelY);
+    ctx.restore();
+  }
+
   function drawPivot(pivotX, pivotY) {
     ctx.save();
     ctx.strokeStyle = palette.ink;
@@ -2558,6 +3327,7 @@ input[type="range"]::-moz-range-thumb {
       let steps = 0;
       while (accumulator >= DT && steps < 120) {
         rk4Step(state, DT);
+        stepProjectiles(DT);
         simTime += DT;
         accumulator -= DT;
         steps++;
@@ -2627,6 +3397,9 @@ input[type="range"]::-moz-range-thumb {
     dom.playButton.addEventListener("click", () => setPlaying(!playing));
     dom.resetButton.addEventListener("click", resetSimulation);
     dom.speedRange.addEventListener("input", speedChanged);
+    dom.planetSelect.addEventListener("change", () => {
+      setGravity(parseFloat(dom.planetSelect.value));
+    });
     dom.linkMinus.addEventListener("click", () => setCount(count - 1));
     dom.linkPlus.addEventListener("click", () => {
       const oldCount = count;
@@ -2654,6 +3427,20 @@ input[type="range"]::-moz-range-thumb {
 
     dom.randomPose.addEventListener("click", randomPose);
     dom.resetPose.addEventListener("click", resetSimulation);
+
+    dom.shootButton.addEventListener("click", () => setShootMode(!shootMode));
+    dom.clearSpheres.addEventListener("click", clearSpheres);
+    dom.canvas.addEventListener("pointerdown", handlePointerDown);
+    dom.canvas.addEventListener("pointerleave", () => {
+      if (!dragState && !aim) {
+        hoveredLink = -1;
+        updateCanvasCursor();
+        drawScene();
+      }
+    });
+    window.addEventListener("pointermove", handlePointerMove, { passive: false });
+    window.addEventListener("pointerup", handlePointerUp);
+    window.addEventListener("pointercancel", handlePointerCancel);
 
     dom.trailToggle.addEventListener("change", () => {
       trailOn = dom.trailToggle.checked;
@@ -2705,13 +3492,15 @@ input[type="range"]::-moz-range-thumb {
     dom.linkCount.textContent = String(count);
     dom.linkMinus.disabled = count === 1;
     dom.linkPlus.disabled = count === MAX_LINKS;
-    dom.gravityChip.innerHTML = `g <strong>${GRAVITY.toFixed(2)}</strong> m/s²`;
+    updateGravityUI();
     dom.speedValue.textContent = speed.toFixed(2) + "×";
     buildDerived();
     ensureStateBuffers();
     buildLinkList();
     buildMetricRows();
     syncEditor();
+    updateSphereUI();
+    updateShootUI();
     resetSimulation();
     updatePlaybackUI();
     bindEvents();
