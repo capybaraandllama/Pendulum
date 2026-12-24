@@ -1,6 +1,6 @@
 <title>Pendulum Chain Lab</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="An interactive multi-link pendulum lab for mechanics. Set one to six links, each with its own length, mass, center of mass, and starting angle. Drag links to pose the chain, fire steel spheres at it, choose a world gravity, and tune air resistance and joint friction. Live readouts show energy, linear momentum, and angular momentum for every link, plus system totals.">
+<meta name="claude:search" content="An interactive multi-link pendulum lab for mechanics. Set one to six links, each with its own length, mass, center of mass, and starting angle. Drag links to pose the chain, fire steel spheres at it, choose a world gravity, and tune air resistance and each joint's friction. Live readouts show energy, linear momentum, and angular momentum for every link, plus system totals.">
 <script>(function(){try{var t=localStorage.getItem("pendulum-chain-theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -836,6 +836,13 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 500;
 }
 
+.field-label small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 400;
+}
+
 .field output {
   color: var(--ink);
   font-family: var(--font-mono);
@@ -1597,13 +1604,17 @@ input[type="range"]::-moz-range-thumb {
               <span class="field-top"><span class="field-label">Center of mass</span><output id="com-output" for="com-range">50% · 0.50 m</output></span>
               <input type="range" id="com-range" min="10" max="90" step="1" value="50">
             </label>
+            <label class="field" for="joint-range">
+              <span class="field-top"><span class="field-label">Joint friction <small id="joint-context">pivot</small></span><output id="joint-output" for="joint-range">0.06 s⁻¹</output></span>
+              <input type="range" id="joint-range" min="0" max="0.6" step="0.01" value="0.06">
+            </label>
             <label class="field" for="angle-range">
               <span class="field-top"><span class="field-label">Start angle θ₀</span><output id="angle-output" for="angle-range">130°</output></span>
               <input type="range" id="angle-range" min="-180" max="180" step="1" value="130">
             </label>
           </div>
 
-          <p class="editor-note">θ₀ is measured from the downward vertical, positive counterclockwise. Changes restart the chain.</p>
+          <p class="editor-note">Joint friction applies at the joint before this link and updates live. Length, mass, COM, and θ₀ restart the chain.</p>
 
           <div class="panel-actions">
             <button class="btn btn-ghost" id="random-pose" type="button">Random start pose</button>
@@ -1628,13 +1639,6 @@ input[type="range"]::-moz-range-thumb {
             <label class="field" for="drag-range">
               <span class="field-top"><span class="field-label">Air resistance</span><output id="drag-output" for="drag-range">0.12 s⁻¹</output></span>
               <input type="range" id="drag-range" min="0" max="0.6" step="0.01" value="0.12">
-            </label>
-          </div>
-
-          <div class="air-control">
-            <label class="field" for="joint-range">
-              <span class="field-top"><span class="field-label">Joint friction</span><output id="joint-output" for="joint-range">0.06 s⁻¹</output></span>
-              <input type="range" id="joint-range" min="0" max="0.6" step="0.01" value="0.06">
             </label>
           </div>
         </div>
@@ -1673,8 +1677,8 @@ input[type="range"]::-moz-range-thumb {
             <p><b>Links.</b> Each link is a rigid body in the plane. Its mass is represented by two end masses that reproduce the chosen total mass and COM fraction, so <code>I_cm = m c(1 − c)L²</code>.</p>
             <p><b>Coordinates.</b> The fixed pivot is frictionless. Angles are measured from the downward vertical, positive counterclockwise. Gravity is selected by the world preset. Links are ideal rigid bodies; collisions between links are not modeled.</p>
             <p><b>Energy.</b> Link potential energy is measured from each link's lowest reachable COM, so every link's energy is nonnegative. System energy includes launched spheres. Launching or clearing spheres resets the ΔE baseline because those are external actions. Energy is conserved only when air drag and joint friction are zero.</p>
-            <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity, air drag, and pivot friction exert net torques about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Air drag also changes net linear momentum. Internal joint friction changes neither net H nor net linear momentum, but it dissipates energy.</p>
-            <p><b>Air resistance and joints.</b> Air drag is a linear rate applied to link velocities. Joint friction is a viscous torque at the fixed pivot and between each pair of links, proportional to relative angular velocity. Both remove mechanical energy. Set both to zero for the undamped model. Changing either resets the ΔE baseline.</p>
+            <p><b>Momentum.</b> Angular momentum is measured about the fixed pivot. Gravity, air drag, and pivot friction exert net torques about that point, so net H changes. The pivot exerts no torque about itself, but it does change net linear momentum. Air drag also changes net linear momentum. Internal joint friction changes neither net H nor net linear momentum, but it dissipates energy. Friction at the fixed pivot does change net H.</p>
+            <p><b>Air resistance and joints.</b> Air drag is a linear rate applied to link velocities. Each joint has its own viscous friction coefficient, proportional to relative angular velocity. Select a link to set the joint before it; link 1 edits the fixed pivot. Both air drag and joint friction remove mechanical energy. Set them to zero for the undamped model. Changing either resets the ΔE baseline.</p>
             <p><b>Projectiles.</b> Shoot mode launches 0.8 kg steel spheres of radius 0.08 m. Sphere impacts use a generalized impulse on the full chain mass matrix and are ideally elastic. Spheres also collide elastically with one another. Links do not collide with one another. A hit reports the impulse delivered at the contact; the sphere receives an equal and opposite momentum change.</p>
             <p><b>World.</b> Changing world updates g immediately without restarting the pose. The energy baseline resets because gravitational potential changes. Changing air drag or joint friction also resets the baseline.</p>
             <p><b>Integration.</b> Classical Lagrangian equations, integrated with fixed-step RK4 at 1/960 s. Projectiles use the same time step.</p>
@@ -1786,7 +1790,8 @@ input[type="range"]::-moz-range-thumb {
   ];
   let gravity = 9.81;
   let airDrag = 0.12;
-  let jointFriction = 0.06;
+  const DEFAULT_JOINT_FRICTION = 0.06;
+  const jointFrictions = new Array(MAX_LINKS).fill(DEFAULT_JOINT_FRICTION);
 
   const SPHERE_MASS = 0.8;
   const SPHERE_RADIUS = 0.08;
@@ -1880,6 +1885,7 @@ input[type="range"]::-moz-range-thumb {
     dragOutput: document.getElementById("drag-output"),
     jointRange: document.getElementById("joint-range"),
     jointOutput: document.getElementById("joint-output"),
+    jointContext: document.getElementById("joint-context"),
     energyStatus: document.getElementById("energy-status"),
     energyStatusLabel: document.getElementById("energy-status-label"),
     hStatus: document.getElementById("h-status"),
@@ -2044,14 +2050,15 @@ input[type="range"]::-moz-range-thumb {
       rhs[j] = -gravity * derived.beta[j] * Math.sin(tj) - coriolis - airDrag * dragTerm;
     }
 
-    if (jointFriction > 0) {
-      rhs[0] -= jointFriction * derived.I[0] * omega[0];
-      for (let k = 1; k < n; k++) {
-        const relative = omega[k - 1] - omega[k];
-        const torque = -jointFriction * (derived.I[k - 1] + derived.I[k]) * relative;
-        rhs[k - 1] += torque;
-        rhs[k] -= torque;
-      }
+    if (jointFrictions[0] > 0) {
+      rhs[0] -= jointFrictions[0] * derived.I[0] * omega[0];
+    }
+    for (let k = 1; k < n; k++) {
+      if (jointFrictions[k] <= 0) continue;
+      const relative = omega[k - 1] - omega[k];
+      const torque = -jointFrictions[k] * (derived.I[k - 1] + derived.I[k]) * relative;
+      rhs[k - 1] += torque;
+      rhs[k] -= torque;
     }
 
     return solveLinear(matrix, rhs, n);
@@ -2228,7 +2235,7 @@ input[type="range"]::-moz-range-thumb {
       dragTorque -= airDrag * (rows[i].m * (rows[i].cx * rows[i].vy - rows[i].cy * rows[i].vx) + rows[i].I * rows[i].omega);
     }
     if (rows.length > 0) {
-      pivotFrictionTorque = -jointFriction * rows[0].I * rows[0].omega;
+      pivotFrictionTorque = -jointFrictions[0] * rows[0].I * rows[0].omega;
     }
     for (let i = 0; i < projectiles.length; i++) {
       const sphere = projectiles[i];
@@ -2311,21 +2318,28 @@ input[type="range"]::-moz-range-thumb {
     drawScene();
   }
 
+  function hasActiveJointFriction() {
+    for (let i = 0; i < count; i++) {
+      if (jointFrictions[i] > 0.0005) return true;
+    }
+    return false;
+  }
+
   function updateDampingUI() {
     const airActive = airDrag > 0.0005;
-    const jointActive = jointFriction > 0.0005;
+    const jointActive = hasActiveJointFriction();
+    const pivotActive = jointFrictions[0] > 0.0005;
     const anyActive = airActive || jointActive;
     dom.dragOutput.textContent = airActive ? `${airDrag.toFixed(2)} s⁻¹` : "off";
-    dom.jointOutput.textContent = jointActive ? `${jointFriction.toFixed(2)} s⁻¹` : "off";
     dom.energyStatus.classList.toggle("is-good", !anyActive);
     dom.energyStatus.classList.toggle("is-damped", anyActive);
     if (airActive && jointActive) dom.energyStatusLabel.textContent = "drag + friction";
     else if (airActive) dom.energyStatusLabel.textContent = "air drag";
     else if (jointActive) dom.energyStatusLabel.textContent = "joint friction";
     else dom.energyStatusLabel.textContent = "conserved";
-    if (airActive && jointActive) dom.hStatus.textContent = "external torques";
+    if (airActive && pivotActive) dom.hStatus.textContent = "external torques";
     else if (airActive) dom.hStatus.textContent = "gravity + drag";
-    else if (jointActive) dom.hStatus.textContent = "gravity + friction";
+    else if (pivotActive) dom.hStatus.textContent = "gravity + friction";
     else dom.hStatus.textContent = "gravity torque";
     dom.pStatus.textContent = airActive ? "pivot + drag" : "pivot force";
   }
@@ -2921,6 +2935,7 @@ input[type="range"]::-moz-range-thumb {
     dom.lengthRange.value = String(link.L);
     dom.massRange.value = String(link.m);
     dom.comRange.value = String(Math.round(link.c * 100));
+    dom.jointRange.value = String(jointFrictions[selected]);
     dom.angleRange.value = String(Math.round(link.theta0 * 180 / Math.PI));
 
     updateEditorOutputs();
@@ -2932,6 +2947,9 @@ input[type="range"]::-moz-range-thumb {
     dom.lengthOutput.textContent = `${link.L.toFixed(2)} m`;
     dom.massOutput.textContent = `${link.m.toFixed(2)} kg`;
     dom.comOutput.innerHTML = `${Math.round(link.c * 100)}% <small>· ${(link.c * link.L).toFixed(2)} m</small>`;
+    const jointValue = jointFrictions[selected];
+    dom.jointOutput.textContent = jointValue > 0.0005 ? `${jointValue.toFixed(2)} s⁻¹` : "off";
+    dom.jointContext.textContent = selected === 0 ? "pivot" : `L${selected}–L${selected + 1}`;
     dom.angleOutput.textContent = fmtAngle(link.theta0);
     dom.editInertia.textContent = `I ${inertia.toFixed(3)} kg·m²`;
   }
@@ -3002,7 +3020,7 @@ input[type="range"]::-moz-range-thumb {
       ? `ΔE ${fmtSigned(eTotal - energy0, 4)} J · spheres ${fmt(snapshot.sphereEnergy, 2)} J`
       : `ΔE ${fmtSigned(eTotal - energy0, 4)} J · links only`;
     dom.statH.textContent = fmt(hTotal, 2);
-    const torqueLabel = airDrag > 0.0005 || jointFriction > 0.0005 ? "τext" : "τg";
+    const torqueLabel = airDrag > 0.0005 || jointFrictions[0] > 0.0005 ? "τext" : "τg";
     const torqueValue = snapshot.gravityTorque + snapshot.dragTorque + snapshot.pivotFrictionTorque;
     dom.statHSub.textContent = `ΔH ${fmtSigned(hTotal - h0, 4)} · ${torqueLabel} ${fmtSigned(torqueValue, 2)} N·m`;
     dom.statP.textContent = fmt(pMag, 2);
@@ -3568,7 +3586,8 @@ input[type="range"]::-moz-range-thumb {
       drawScene();
     });
     dom.jointRange.addEventListener("input", () => {
-      jointFriction = parseFloat(dom.jointRange.value);
+      jointFrictions[selected] = parseFloat(dom.jointRange.value);
+      updateEditorOutputs();
       updateDampingUI();
       captureBaseline();
       updateTelemetry(true);
